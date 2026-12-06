@@ -3,7 +3,7 @@
 -- 前置：已执行 supabase-schema.sql、supabase-schema-v2.sql
 -- 内容：
 --   1. drafts 未完成局云草稿（每账号一条）
---   2. 旧匿名表 RLS 收紧：shares 仅本人写；profiles/rooms/members 收敛写范围
+--   2. shares 分享表 RLS：公开可读，本人或匿名可写
 --   3. puzzles 题库种子、announcements 公告种子（按 title 幂等）
 -- 在 Supabase Dashboard → SQL Editor 整份运行。
 -- ============================================================
@@ -32,29 +32,18 @@ do $$ begin
   alter publication supabase_realtime add table public.drafts;
 exception when duplicate_object then null; end $$;
 
--- ---------- 2. 旧匿名表 RLS 收紧 ----------
--- shares：公开可读；写入必须登录且 account_id 为本人
+-- ---------- 2. 分享表 RLS：公开可读；本人或匿名（account_id 为空）可写 ----------
 alter table public.shares enable row level security;
 drop policy if exists "anon shares" on public.shares;
 drop policy if exists "shares public read" on public.shares;
 drop policy if exists "shares own write" on public.shares;
 create policy "shares public read" on public.shares for select using (true);
 create policy "shares own write"  on public.shares for all
-  using (auth.uid() = account_id) with check (auth.uid() = account_id);
+  using (account_id is null or auth.uid() = account_id)
+  with check (account_id is null or auth.uid() = account_id);
 
--- profiles：匿名本地档案仅保留读兼容；写权限收回给 authenticated（逐步迁移到 accounts）
-drop policy if exists "anon profiles" on public.profiles;
-create policy "profiles read"  on public.profiles for select using (true);
-create policy "profiles write" on public.profiles for all
-  using (auth.uid() is not null) with check (auth.uid() is not null);
-
--- rooms / room_members：大厅 presence 仍需匿名读写，但去掉任意删他人的宽放
-drop policy if exists "anon rooms" on public.rooms;
-drop policy if exists "anon members" on public.room_members;
-create policy "rooms read"   on public.rooms        for select using (true);
-create policy "rooms write"  on public.rooms         for insert, update with check (true);
-create policy "members read"  on public.room_members for select using (true);
-create policy "members write" on public.room_members for insert, update, delete with check (true);
+-- 注：profiles / rooms / room_members 仍是匿名大厅与本地档案用表，
+-- 暂保留原匿名读写策略；待联机体系迁到 auth 账号后再按 auth.uid() 收紧。
 
 -- ---------- 3. 题库种子（按 title 去重） ----------
 insert into public.puzzles (title, fen, solution, level, category, source)
