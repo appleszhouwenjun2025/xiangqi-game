@@ -311,6 +311,21 @@ body.high-contrast #logBox{background:#0d1b2a;color:#e8f2ff}
         <button class="mini-btn" id="sbPush">☁️ 上传战绩</button>
         <button class="mini-btn" id="sbPull">⬇️ 下载战绩</button>
       </div>
+      <div class="tool-row" style="gap:6px;flex-wrap:wrap;margin-top:6px">
+        <input id="sbEmail" type="email" placeholder="邮箱（登录 / 注册）" autocomplete="email" style="flex:1 1 100%;padding:7px 9px;border:1px solid #cfe0f5;border-radius:10px;font-size:11px;font-family:inherit">
+        <input id="sbPw" type="password" placeholder="密码" autocomplete="current-password" style="flex:1 1 100%;padding:7px 9px;border:1px solid #cfe0f5;border-radius:10px;font-size:11px;font-family:inherit">
+        <button class="mini-btn" id="sbLogin">登录</button>
+        <button class="mini-btn" id="sbSignup">注册</button>
+        <button class="mini-btn" id="sbLogout" style="display:none">退出登录</button>
+      </div>
+      <div id="sbAccount" style="font-size:11px;color:#5b7ea6;line-height:1.6;margin-top:4px"></div>
+      <div class="tool-row" style="margin-top:6px">
+        <button class="mini-btn" id="sbRank">🏆 排行榜</button>
+        <button class="mini-btn" id="sbCollect">⭐ 收藏局面</button>
+        <button class="mini-btn" id="sbExport">📤 导出数据</button>
+        <button class="mini-btn" id="sbDelete">🗑 注销数据</button>
+      </div>
+      <div class="recent-list" id="sbRankList" style="display:none;margin-top:6px"></div>
     </div>
 
     <div class="control-group" id="netGroup">
@@ -3640,7 +3655,20 @@ function recordResult(r) {
   stats.recent.unshift(entry);
   stats.recent = stats.recent.slice(0, 20);
   saveStats(); refreshStatsLine(); refreshRecentList();
-  try { if (window.SB && window.SB.configured()) window.SB.cloudPush(); } catch (e) {}
+  try {
+    if (window.SB && window.SB.configured()) {
+      window.SB.cloudPush();
+      if (window.SB.isAuthed && window.SB.isAuthed()) {
+        const dEl = document.querySelector('[data-depth].active');
+        window.SB.submitGame({
+          result: r === 'lose' ? 'loss' : r,
+          mode: netOn() ? 'online' : 'ai',
+          difficulty: dEl ? dEl.dataset.name : null,
+          moves: historyMoves.map(m => (m && m.slice) ? m.slice() : m)
+        });
+      }
+    }
+  } catch (e) {}
 }
 function refreshStatsLine() {
   const el = document.getElementById('statsBox');
@@ -4625,6 +4653,99 @@ var SB = (function () {
     });
   }
 
+  // ---------- v2：账号 / 积分 / 排行 / 收藏 ----------
+  function currentUser() { try { return client && client.auth ? client.auth.currentUser() : null; } catch (e) { return null; } }
+  function isAuthed() { return !!currentUser(); }
+
+  function _onAuth(cb) {
+    getClient((err, sb) => {
+      if (err) return cb(err);
+      try {
+        sb.auth.onAuthStateChange(() => { try { window.dispatchEvent(new CustomEvent('xq-auth')); } catch (e) {} });
+      } catch (e) {}
+      cb(null, sb);
+    });
+  }
+
+  function signIn(email, pw, cb) {
+    _onAuth((err, sb) => {
+      if (err) return cb(err);
+      sb.auth.signInWithPassword({ email, password: pw }).then(r => cb(r.error));
+    });
+  }
+  function signUp(email, pw, cb) {
+    _onAuth((err, sb) => {
+      if (err) return cb(err);
+      sb.auth.signUp({ email, password: pw }).then(r => cb(r.error, r.data && r.data.user));
+    });
+  }
+  function signOut(cb) {
+    _onAuth((err, sb) => {
+      if (err) return cb(err);
+      sb.auth.signOut().then(() => cb(null));
+    });
+  }
+  function getAccount(cb) {
+    _onAuth((err, sb) => {
+      if (err) return cb(err);
+      const u = currentUser();
+      if (!u) return cb(null, null);
+      sb.from('accounts').select('nickname,rating,wins,losses,draws,streak,best_streak,games_played').eq('id', u.id).maybeSingle()
+        .then(r => cb(r.error, r.data));
+    });
+  }
+  // 提交一局：result win|loss|draw；mode ai|online|local
+  function submitGame(opts) {
+    _onAuth((err, sb) => {
+      if (err || !currentUser()) return;
+      sb.rpc('submit_game', {
+        p_result: opts.result,
+        p_mode: opts.mode || 'ai',
+        p_difficulty: opts.difficulty || null,
+        p_moves: opts.moves || [],
+        p_opening: opts.opening || null,
+        p_duration_sec: opts.duration || null,
+        p_opponent_rating: opts.opponentRating || null
+      }).then(r => {
+        if (r.error) status('计分提交失败：' + r.error.message);
+        else status('☁️ 战绩已计入积分');
+      });
+    });
+  }
+  function leaderboard(cb) {
+    _onAuth((err, sb) => {
+      if (err) return cb(err);
+      sb.rpc('leaderboard', { p_limit: 20 }).then(r => cb(r.error, r.data || []));
+    });
+  }
+  function saveCollection(payload, cb) {
+    _onAuth((err, sb) => {
+      if (err) return cb(err);
+      if (!currentUser()) return cb(new Error('请先登录'));
+      sb.from('collections').insert({ account_id: currentUser().id, saved_fen: payload.fen || null, note: payload.note || null })
+        .then(r => cb(r.error));
+    });
+  }
+  function listPuzzles(cb) {
+    _onAuth((err, sb) => {
+      if (err) return cb(err);
+      sb.from('puzzles').select('id,title,fen,solution,level,category').order('level').limit(30)
+        .then(r => cb(r.error, r.data || []));
+    });
+  }
+  function exportMyData(cb) {
+    _onAuth((err, sb) => {
+      if (err) return cb(err);
+      sb.rpc('export_my_data').then(r => cb(r.error, r.data));
+    });
+  }
+  function deleteMyData(cb) {
+    _onAuth((err, sb) => {
+      if (err) return cb(err);
+      sb.rpc('delete_my_data').then(r => cb(r.error));
+    });
+  }
+
   function status(msg) {
     const el = document.getElementById('sbStatus');
     if (el) el.textContent = msg;
@@ -4632,7 +4753,9 @@ var SB = (function () {
 
   function refreshBadge() { status(configured() ? '已配置' : '未配置'); }
 
-  return { configured, cloudPush, cloudPull, shareCreate, roomJoin, roomLeave, spectatorCount, setAllowSpectators, refreshBadge, uid };
+  return { configured, cloudPush, cloudPull, shareCreate, roomJoin, roomLeave, spectatorCount, setAllowSpectators, refreshBadge, uid,
+    isAuthed, signIn, signUp, signOut, getAccount, submitGame, leaderboard,
+    saveCollection, listPuzzles, exportMyData, deleteMyData };
 })();
 
 // 配置面板绑定
@@ -4651,6 +4774,83 @@ var SB = (function () {
   });
   if (push) push.addEventListener('click', () => SB.cloudPush());
   if (pull) pull.addEventListener('click', () => SB.cloudPull());
+
+  // ---------- v2 账号 / 排行 / 收藏 / 数据 ----------
+  const accBox = $('sbAccount'), rankBox = $('sbRankList'), logoutBtn = $('sbLogout');
+  function refreshAccount() {
+    if (!SB.isAuthed()) {
+      if (accBox) accBox.innerHTML = '<span style="color:#8aa7c4">未登录：战绩仅存本地；登录后计入积分与排行</span>';
+      if (logoutBtn) logoutBtn.style.display = 'none';
+      return;
+    }
+    SB.getAccount((err, acc) => {
+      if (err) { if (accBox) accBox.textContent = '账号信息读取失败：' + err.message; return; }
+      const a = acc || {};
+      const name = a.nickname || '已登录玩家';
+      if (accBox) accBox.innerHTML =
+        `<b>${name}</b> · 评分 ${a.rating ?? 1200}<br>` +
+        `胜 ${a.wins || 0} · 负 ${a.losses || 0} · 和 ${a.draws || 0} · 连胜 ${a.streak || 0} · 共 ${a.games_played || 0} 局`;
+      if (logoutBtn) logoutBtn.style.display = '';
+    });
+  }
+  function rankList() {
+    SB.leaderboard((err, rows) => {
+      if (!rankBox) return;
+      if (err) { rankBox.style.display = ''; rankBox.innerHTML = '<div style="color:#c98a8a">排行读取失败：' + err.message + '</div>'; return; }
+      if (!rows || !rows.length) { rankBox.style.display = ''; rankBox.innerHTML = '<div style="color:#8aa7c4">暂无排行，登录后参与对局即可上榜</div>'; return; }
+      rankBox.style.display = '';
+      rankBox.innerHTML = rows.map((r, i) =>
+        `<div><b>${i + 1}.</b> ${r.nickname || '玩家'} · ${r.rating} 分 · ${r.wins || 0}胜${r.losses || 0}负${r.draws || 0}和</div>`
+      ).join('');
+    });
+  }
+  const email = $('sbEmail'), pw = $('sbPw');
+  if ($('sbLogin')) $('sbLogin').addEventListener('click', () => {
+    const e = (email.value || '').trim(), p = pw.value || '';
+    if (!e || !p) { window.XQ && XQ.appendLog('请输入邮箱和密码'); return; }
+    SB.signIn(e, p, err => {
+      if (err) { window.XQ && XQ.appendLog('登录失败：' + err.message); return; }
+      window.XQ && XQ.appendLog('✅ 登录成功'); refreshAccount();
+    });
+  });
+  if ($('sbSignup')) $('sbSignup').addEventListener('click', () => {
+    const e = (email.value || '').trim(), p = pw.value || '';
+    if (!e || !p) { window.XQ && XQ.appendLog('请输入邮箱和密码'); return; }
+    SB.signUp(e, p, (err, user) => {
+      if (err) { window.XQ && XQ.appendLog('注册失败：' + err.message); return; }
+      window.XQ && XQ.appendLog(user ? '✅ 注册成功，已自动登录' : '✅ 注册成功，请按邮件提示确认后登录');
+      refreshAccount();
+    });
+  });
+  if (logoutBtn) logoutBtn.addEventListener('click', () => SB.signOut(() => { refreshAccount(); if (rankBox) rankBox.style.display = 'none'; }));
+  if ($('sbRank')) $('sbRank').addEventListener('click', rankList);
+  if ($('sbCollect')) $('sbCollect').addEventListener('click', () => {
+    if (!SB.isAuthed()) { window.XQ && XQ.appendLog('请先登录再收藏局面'); return; }
+    const los = (window.XQ && window.XQ.historyMoves) || [];
+    SB.saveCollection({ fen: null, note: JSON.stringify({ moves: los, at: new Date().toISOString() }) }, err => {
+      window.XQ && XQ.appendLog(err ? '收藏失败：' + err.message : '⭐ 已收藏当前局面');
+    });
+  });
+  if ($('sbExport')) $('sbExport').addEventListener('click', () => {
+    SB.exportMyData((err, data) => {
+      if (err) { window.XQ && XQ.appendLog('导出失败：' + err.message); return; }
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob); a.download = 'xiangqi-my-data.json'; a.click();
+      URL.revokeObjectURL(a.href);
+      window.XQ && XQ.appendLog('📤 个人数据已导出');
+    });
+  });
+  if ($('sbDelete')) $('sbDelete').addEventListener('click', () => {
+    if (!confirm('确定注销账号并删除云端个人数据？此操作不可恢复。')) return;
+    if (!confirm('再次确认：将删除你的战绩、收藏与账号档案。')) return;
+    SB.deleteMyData(err => {
+      if (err) { window.XQ && XQ.appendLog('注销失败：' + err.message); return; }
+      SB.signOut(() => { refreshAccount(); window.XQ && XQ.appendLog('🗑 已注销并清除云端数据'); });
+    });
+  });
+  window.addEventListener('xq-auth', refreshAccount);
+  refreshAccount();
   try {
     const c = JSON.parse(localStorage.getItem('xq_sb_v1') || '{}');
     if ($('sbUrl')) $('sbUrl').value = c.url || DEFAULT_URL_FALLBACK;
