@@ -4809,7 +4809,9 @@ var SB = (function () {
   function shareCreate(payload, cb) {
     getClient((err, sb) => {
       if (err) return cb(err);
+      const me = currentUser();
       sb.from('shares').insert({
+        account_id: me ? me.id : null,
         result: payload.result || '', moves: payload.moves || 0,
         duration: payload.duration || '', note: payload.note || '', payload: payload
       }).then(r => {
