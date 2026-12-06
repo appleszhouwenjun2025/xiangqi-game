@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <meta name="theme-color" content="#2c5f92">
 <meta name="description" content="单文件中国象棋：分级 AI、联机对弈、云端战绩与复盘">
+<link rel="manifest" href="manifest.webmanifest">
 <title>中国象棋 · 浏览器对弈</title>
 <style>
 * { box-sizing: border-box; user-select: none; }
@@ -5204,23 +5205,30 @@ var SB = (function () {
       }));
     });
   }
+  const LOCAL_PUZZLES = [
+    { title: '入门·车胜单将', category: '残局', level: 1, fen: '9/9/9/9/9/9/4k4/9/9/3K3R1 w - - 0 1' },
+    { title: '简单·车控中路', category: '残局', level: 2, fen: '9/9/9/9/9/4k4/9/9/3K4R/9 w - - 0 1' },
+    { title: '进阶·马兵配合', category: '残局', level: 3, fen: '9/9/9/9/3p4/9/4k4/9/3K4N/9 w - - 0 1' }
+  ];
+  function renderPuzzles(rows, fromCloud) {
+    showCloud(rows.map((p, i) =>
+      `<div data-kind="puz" data-i="${i}">${fromCloud ? '' : '🖥 '}<b>${p.title || '杀题'}</b> ${p.category || ''} · ${p.level ? '难度 ' + p.level : ''}</div>`
+    ).join('') + (fromCloud ? '' : '<div style="color:#8aa7c4;margin-top:6px">云端题库为空，以上为本地兜底习题</div>'));
+    cloudList.querySelectorAll('[data-kind="puz"]').forEach(d => d.addEventListener('click', () => {
+      const p = rows[+d.dataset.i];
+      if (p && p.fen) { window.XQ.loadFEN(p.fen); window.XQ.appendLog('🧩 ' + (p.title || '杀题')); }
+    }));
+  }
   function loadPuzzles() {
     SB.listPuzzles((err, rows) => {
-      if (err) return showCloud('<div style="color:#c98a8a">读取失败：' + err.message + '</div>');
-      if (!rows.length) return showCloud('<div style="color:#8aa7c4">题库暂无收录题，先用本地习题练习</div>');
-      showCloud(rows.map((p, i) =>
-        `<div data-kind="puz" data-i="${i}"><b>${p.title || '杀题'}</b> ${p.category || ''} · ${p.level ? '难度 ' + p.level : ''}</div>`
-      ).join(''));
-      cloudList.querySelectorAll('[data-kind="puz"]').forEach(d => d.addEventListener('click', () => {
-        const p = rows[+d.dataset.i];
-        if (p && p.fen) { window.XQ.loadFEN(p.fen); window.XQ.appendLog('🧩 ' + (p.title || '杀题')); }
-      }));
+      if (err || !rows.length) return renderPuzzles(LOCAL_PUZZLES, false);
+      renderPuzzles(rows, true);
     });
   }
   function loadAnnouncements() {
     SB.listAnnouncements((err, rows) => {
       if (err) return showCloud('<div style="color:#c98a8a">读取失败：' + err.message + '</div>');
-      if (!rows.length) return showCloud('<div style="color:#8aa7c4">暂无公告</div>');
+      if (!rows.length) return showCloud('<div><b>📢 欢迎使用中国象棋</b><br><span style="color:#5b7ea6">支持人机分级对弈、联机大厅、云端战绩与复盘打谱。</span></div>');
       showCloud(rows.map(a => `<div><b>📢 ${a.title}</b><br><span style="color:#5b7ea6">${a.body || ''}</span></div>`).join(''));
     });
   }
@@ -5279,6 +5287,12 @@ var SB = (function () {
     $('netSpecToggle').textContent = '允许观战：' + (allowSpec ? '开' : '关');
   });
 })();
+</script>
+<script>
+// PWA 离线缓存（仅 http/https 下注册；file:// 自动跳过）
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+}
 </script>
 </body>
 </html>
