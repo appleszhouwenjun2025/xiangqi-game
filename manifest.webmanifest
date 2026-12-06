@@ -1,0 +1,10 @@
+{
+  "name": "中国象棋",
+  "short_name": "象棋",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#e6f7ff",
+  "theme_color": "#2c5f92",
+  "description": "分级 AI、联机对弈、云端战绩与复盘的中国象棋"
+}
