@@ -2,7 +2,9 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#2c5f92">
+<meta name="description" content="单文件中国象棋：分级 AI、联机对弈、云端战绩与复盘">
 <title>中国象棋 · 浏览器对弈</title>
 <style>
 * { box-sizing: border-box; user-select: none; }
@@ -126,6 +128,13 @@ body[data-theme="paper"]{ --board-bg:#fbf6ea; --board-line:#6b5636; }
 .captured-box{flex:1;background:#f6fbff;border:1px solid #e3eefb;border-radius:12px;padding:6px 10px;min-height:34px;line-height:1.7;color:#33526f}
 .captured-box b{color:#2c5f92}
 .cap-pc{display:inline-block;margin-right:3px;font-weight:700}
+#boardCanvas{max-width:100%;height:auto;touch-action:manipulation}
+.score-bar{display:flex;height:8px;border-radius:6px;overflow:hidden;margin:6px 0;background:#e8eef7;max-width:500px;width:100%}
+.score-bar span{display:block;height:100%}
+#scoreRed{background:#c0392b}
+#scoreBlack{background:#2b3a4a}
+body.no-anim *,body.no-anim *::before,body.no-anim *::after{transition:none!important;animation:none!important}
+@media (prefers-reduced-motion: reduce){*{transition:none!important;animation:none!important}}
 
 .tool-row{display:flex;gap:6px;flex-wrap:wrap}
 .mini-btn{flex:1;min-width:64px;padding:7px 4px;border:1px solid #cfe0f5;background:#fff;color:#2c5f92;border-radius:10px;font-weight:700;font-size:12.5px;cursor:pointer;font-family:inherit}
@@ -183,11 +192,15 @@ body.high-contrast #logBox{background:#0d1b2a;color:#e8f2ff}
       <div class="captured-box" id="capBlack">⚫ 对方：<b id="capBlackScore">0</b></div>
       <div class="captured-box" id="capRed">🔴 我方：<b id="capRedScore">0</b></div>
     </div>
-    <canvas id="boardCanvas" width="500" height="554"></canvas>
+    <div class="score-bar" id="scoreBar" role="img" aria-label="子力对比条">
+      <span id="scoreRed"></span><span id="scoreBlack"></span>
+    </div>
+    <canvas id="boardCanvas" width="500" height="554" role="img" aria-label="中国象棋棋盘"></canvas>
     <div class="replay-bar" style="max-width:500px;width:100%;">
       <button id="repPrev">⏮ 上一手</button>
       <span class="replay-pos" id="repPos">0 / 0</span>
       <button id="repNext">下一手 ⏭</button>
+      <button id="repAuto">▶ 自动</button>
     </div>
   </div>
 
@@ -235,6 +248,10 @@ body.high-contrast #logBox{background:#0d1b2a;color:#e8f2ff}
       </div>
       <div class="tool-row">
         <button class="mini-btn" id="soundToggle">🔊 音效开关</button>
+        <select id="animSel" class="mini-select" title="界面动画速度">
+          <option value="1">标准动画</option>
+          <option value="0">关闭动画</option>
+        </select>
         <select id="handicapSel" style="flex:1;min-width:110px;padding:7px;border:1px solid #cfe0f5;border-radius:10px;font-weight:700;color:#2c5f92;font-family:inherit;background:#fff">
           <option value="0">让子：无</option>
           <option value="1">让一马</option>
@@ -281,9 +298,11 @@ body.high-contrast #logBox{background:#0d1b2a;color:#e8f2ff}
         </select>
       </div>
       <div class="tool-row">
-        <button class="mini-btn" id="puzzleBtn" title="加载一个杀棋习题">🧩 杀棋习题</button>
+        <button class="mini-btn" id="puzzleBtn" title="加载残局习题（逐题切换）">🧩 残局习题</button>
+        <button class="mini-btn" id="hintBtn" title="让 AI 给出当前局面的参考着法">💡 提示</button>
         <button class="mini-btn" id="shareBtn" title="生成对局分享图">🖼 分享图</button>
         <button class="mini-btn" id="exportBtn" title="导出中文记谱 + 坐标棋谱">📋 棋谱</button>
+        <button class="mini-btn" id="importBtn" title="粘贴坐标棋谱（如 a0a1）导入复盘">📥 导入</button>
       </div>
     </div>
 
@@ -293,6 +312,15 @@ body.high-contrast #logBox{background:#0d1b2a;color:#e8f2ff}
         <span class="learning-badge" id="streakBadge"></span>
       </div>
       <div class="recent-list" id="recentList"><div style="color:#8aa7c4">暂无历史对局</div></div>
+      <div class="recent-list" id="cloudList" style="display:none;margin-top:6px"></div>
+      <div class="tool-row">
+        <button class="mini-btn" id="cloudGamesBtn">📚 云端棋谱</button>
+        <button class="mini-btn" id="collectBtn">⭐ 收藏</button>
+      </div>
+      <div class="tool-row">
+        <button class="mini-btn" id="puzzleListBtn">🧩 题库</button>
+        <button class="mini-btn" id="announceBtn">📢 公告</button>
+      </div>
       <div class="tool-row">
         <button class="mini-btn" id="dataExport">💾 备份数据</button>
         <button class="mini-btn" id="dataClear">🗑 清除缓存</button>
@@ -377,11 +405,11 @@ body.high-contrast #logBox{background:#0d1b2a;color:#e8f2ff}
       </div>
     </div>
 
-    <div class="status-box" id="statusBox">准备开始</div>
+    <div class="status-box" id="statusBox" aria-live="polite">准备开始</div>
 
     <div class="stats" id="statsBox"></div>
 
-    <div class="think-box" id="logBox" aria-label="棋谱记录">棋谱记录将显示在这里…</div>
+    <div class="think-box" id="logBox" aria-label="棋谱记录" aria-live="polite">棋谱记录将显示在这里…</div>
     <canvas id="curveCanvas" width="260" height="56" style="display:none;background:#fff;border-radius:12px;border:1px solid #e3eefb"></canvas>
 
     <div class="credit">引擎来源：GitHub <span style="font-weight:700;">jzqcn/Best-Chinese-Chess-html</span><br>纯 JavaScript · Negamax + Alpha-Beta + PVS + LMR + 置换表</div>
@@ -3334,6 +3362,8 @@ class BoardRenderer {
     this.selectedSq = -1;
     this.legalTargets = [];
     this.evasionTargets = [];
+    this.suggestFrom = -1;
+    this.suggestTo = -1;
     this.lastFrom = -1;
     this.lastTo = -1;
     this.boardData = new Array(90).fill(0);
@@ -3444,6 +3474,17 @@ class BoardRenderer {
 
     for (const t of this.legalTargets) this._dot(t, 'rgba(40,150,80,.55)', true);
     for (const t of this.evasionTargets) this._dot(t, 'rgba(210,60,60,.55)', false);
+
+    // AI 推荐着法（绿色虚线环）
+    if (this.suggestFrom >= 0 && this.suggestTo >= 0) {
+      for (const s of [this.suggestFrom, this.suggestTo]) {
+        const p = this.sqToCanvas(s);
+        ctx.beginPath(); ctx.lineWidth = 2; ctx.setLineDash([3, 3]);
+        ctx.strokeStyle = 'rgba(30,140,70,.9)';
+        ctx.arc(p.x, p.y, PR + 6, 0, Math.PI * 2); ctx.stroke();
+        ctx.setLineDash([]);
+      }
+    }
 
     if (this.inCheckKingSq >= 0) {
       const { x, y } = this.sqToCanvas(this.inCheckKingSq);
@@ -3609,6 +3650,13 @@ function refreshCaptured() {
   const capB = document.getElementById('capBlackScore');
   if (capR) capR.textContent = redTxt;
   if (capB) capB.textContent = `${-diff >= 0 ? '+' : ''}${-diff}`;
+  const barR = document.getElementById('scoreRed'), barB = document.getElementById('scoreBlack');
+  if (barR && barB) {
+    let redShare = 50 + diff / 40; // 每 40 分约一格
+    redShare = Math.max(8, Math.min(92, redShare));
+    barR.style.width = redShare + '%';
+    barB.style.width = (100 - redShare) + '%';
+  }
 }
 
 function vibrate(ms) { try { if (navigator.vibrate) navigator.vibrate(ms); } catch (e) {} }
@@ -3635,7 +3683,7 @@ function loadStats() {
     const s = JSON.parse(localStorage.getItem('xq_stats_v1'));
     stats = Object.assign({ win: 0, lose: 0, draw: 0, streak: 0, bestStreak: 0, recent: [] }, s);
   }
-  catch (e) { stats = { win: 0, lose: 0, draw: 0, streak: 0, bestStreak: 0, recent: [] }; }
+  catch (e) { stats = { win: 0, lose: 0, draw: 0, streak: 0, bestStreak: 0, recent: [] }; try { localStorage.removeItem('xq_stats_v1'); } catch (_) {} }
 }
 function saveStats() { try { localStorage.setItem('xq_stats_v1', JSON.stringify(stats)); } catch (e) {} }
 function recordResult(r) {
@@ -3710,7 +3758,7 @@ function clearGame() {
 }
 function loadSavedGame() {
   let los = null;
-  try { los = JSON.parse(localStorage.getItem('xq_game_v1') || 'null'); } catch (e) {}
+  try { los = JSON.parse(localStorage.getItem('xq_game_v1') || 'null'); } catch (e) { try { localStorage.removeItem('xq_game_v1'); } catch (_) {} }
   if (Array.isArray(los) && los.length) replayMoves(los);
 }
 
@@ -3744,6 +3792,7 @@ function refreshBoard() {
   let checkSq = -1;
   if (state.inCheck) checkSq = engine.kingSq[state.sideToMove];
   board.update(state.board, state.lastMoveFrom, state.lastTo, checkSq);
+  board.suggestFrom = -1; board.suggestTo = -1;
   refreshCaptured();
   refreshStatsLine();
   updateReplayBar();
@@ -3796,6 +3845,7 @@ function escapeHtml(s) {
 }
 function appendLog(text) {
   logEntries.push(text);
+  if (logEntries.length > 200) logEntries.splice(0, logEntries.length - 200);
   renderLog();
   logBox.scrollTop = logBox.scrollHeight;
 }
@@ -4014,16 +4064,85 @@ async function aiMove() {
   refreshBoard();
 }
 
+// AI 推荐着法（只提示不走出）
+function suggestMove() {
+  if (aiThinking) return;
+  const legal = engine.generateLegal();
+  if (!legal.length) { appendLog('当前局面无合法着法'); return; }
+  let best = null;
+  const bm = bookMove(historyMoves);
+  if (bm && legal.includes(engine._makeMove(bm[0], bm[1]))) best = engine._makeMove(bm[0], bm[1]);
+  else best = engine.searchPosition(searchDepth, searchTimeMs);
+  if (!best) return;
+  const f = engine._fromSq(best), t = engine._toSq(best), pc = engine.board[f];
+  board.suggestFrom = f; board.suggestTo = t; board.draw();
+  appendLog('💡 AI 参考：' + chineseNotation(f, t, pc) + '（坐标 ' + sqLabel(f) + sqLabel(t) + '）');
+}
+
 function selectPiece(sq) {
   const targets = JSON.parse(engine.getLegalMovesFrom(sq));
   board.setSelected(sq, targets);
   interactionState = STATE_SELECTED;
 }
 
+// 非法走子的中文原因（最佳努力判断，兜底为通用提示）
+function lineBetween(a, b) {
+  const df = fileOf(b) - fileOf(a), dr = rankOf(b) - rankOf(a);
+  const sf = Math.sign(df), sr = Math.sign(dr);
+  if (sf !== 0 && sr !== 0 && Math.abs(df) !== Math.abs(dr)) return null;
+  const out = [];
+  let f = fileOf(a) + sf, r = rankOf(a) + sr;
+  while (f !== fileOf(b) || r !== rankOf(b)) { out.push(makeSquare(f, r)); f += sf; r += sr; }
+  return out;
+}
+function moveReason(from, to) {
+  if (!isValidSquare(from) || !isValidSquare(to)) return '落点不在棋盘内';
+  const pc = engine.board[from];
+  if (!pc) return '该位置没有棋子';
+  const t = typeOf(pc), c = colorOf(pc);
+  const df = fileOf(to) - fileOf(from), dr = rankOf(to) - rankOf(from);
+  const af = Math.abs(df), ar = Math.abs(dr);
+  if (t === PTYPE_KNIGHT) {
+    const leg = af === 0 ? from - Math.sign(dr) * 9 : from - Math.sign(df) * 1;
+    if (isValidSquare(leg) && engine.board[leg]) return '马腿被别住，跳不过去';
+  }
+  if (t === PTYPE_BISHOP) {
+    const eye = makeSquare((fileOf(from) + fileOf(to)) / 2, (rankOf(from) + rankOf(to)) / 2);
+    if (isValidSquare(eye) && engine.board[eye]) return '象眼被塞住，飞不过去';
+    if (crossedRiver(from, c) !== crossedRiver(to, c) && onRedSide(to) !== onRedSide(from)) return '象不能过河';
+  }
+  if (t === PTYPE_ADVISOR || t === PTYPE_KING) {
+    if (!inPalace(to, c)) return '不能走出九宫';
+  }
+  if (t === PTYPE_PAWN) {
+    if (!crossedRiver(from, c)) {
+      if (df !== 0) return '兵卒尚未过河，不能横走';
+      if ((c === WHITE && dr < 0) || (c === BLACK && dr > 0)) return '兵卒不能后退';
+    }
+  }
+  const line = lineBetween(from, to);
+  if (line) {
+    const blockers = line.filter(s => engine.board[s]);
+    if (t === PTYPE_CANNON) {
+      if (engine.board[to]) { if (blockers.length !== 1) return '炮吃子必须隔一个棋子当炮架'; }
+      else if (blockers.length !== 0) return '炮走动路线被棋子堵住';
+    } else if (blockers.length) return '车的行进路线被棋子堵住';
+  }
+  return '该走法不合法，或将导致己方被将军';
+}
+
 function tryMove(from, to) {
   const legal = engine.generateLegal();
   const move = engine._makeMove(from, to);
   if (!legal.includes(move)) return false;
+  // 低难度下记录 AI 参考着法，用于复盘对照（避免高深度下重复搜索拖慢）
+  let refMove = null, refPc = 0;
+  if (searchDepth <= 4 && !netOn()) {
+    const bm = bookMove(historyMoves);
+    if (bm && legal.includes(engine._makeMove(bm[0], bm[1]))) refMove = engine._makeMove(bm[0], bm[1]);
+    else refMove = engine.searchPosition(Math.max(1, searchDepth - 1), 1000);
+    if (refMove) refPc = engine.board[engine._fromSq(refMove)];
+  }
   const us = engine.sideToMove;
   if (to === engine.kingSq[1 - us]) return false;
   const movedPc = engine.board[from], capPc = engine.board[to];
@@ -4039,8 +4158,13 @@ function tryMove(from, to) {
   if (st.inCheck) { entry += ' 将'; sound('check'); } else sound(capPc ? 'capture' : 'move');
   vibrate(capPc ? 30 : 12);
   appendLog(entry);
+  if (refMove && engine._fromSq(refMove) !== from) {
+    const rf = engine._fromSq(refMove), rt = engine._toSq(refMove);
+    appendLog('↳ AI 参考着法：' + chineseNotation(rf, rt, refPc) + '（非强制，仅作对照）');
+  }
   const k = boardKey();
   repetition[k] = (repetition[k] || 0) + 1;
+  if (repetition[k] === 2) appendLog('♻️ 局面重复一次，继续不变重复可能被判和');
   if (repetition[k] >= 3) {
     appendLog('⚠️ 三次重复局面，按规则判和');
     onlineOver = true;
@@ -4050,11 +4174,15 @@ function tryMove(from, to) {
   return true;
 }
 
-function illegalFeedback() {
+function illegalFeedback(from, to) {
   sound('bad');
   board.canvas.classList.remove('shake');
   void board.canvas.offsetWidth;
   board.canvas.classList.add('shake');
+  if (from != null && to != null) {
+    const reason = moveReason(from, to);
+    if (reason) appendLog('⚠️ ' + reason);
+  }
 }
 
 function handleClick(e) {
@@ -4085,7 +4213,7 @@ function handleClick(e) {
         if (netOn()) NET.afterMyMove(from, to); else aiMove();
       }
     } else {
-      illegalFeedback();
+      illegalFeedback(board.selectedSq, sq);
       board.clearSelection(); interactionState = STATE_IDLE;
     }
   }
@@ -4131,7 +4259,7 @@ function bindDrag() {
           if (refreshBoard()) { dragSq = -1; return; }
           if (netOn()) NET.afterMyMove(dragSq, sq); else aiMove();
         }
-      } else illegalFeedback();
+      } else illegalFeedback(dragSq, sq);
     }
     dragSq = -1; board.clearSelection();
   });
@@ -4157,6 +4285,31 @@ function renderSnapshot(k) {
 function exitReplay() { viewIndex = -1; board.update(JSON.parse(engine.getBoard()).board, engine.moveHistoryLength() ? engine.moveHistory[engine.moveHistoryLength()-1].from : -1, engine.moveHistoryLength() ? engine.moveHistory[engine.moveHistoryLength()-1].to : -1, -1); updateReplayBar(); }
 function replayPrev() { if (historyMoves.length === 0) return; viewIndex = viewIndex < 0 ? historyMoves.length - 1 : Math.max(0, viewIndex - 1); renderSnapshot(viewIndex); updateReplayBar(); }
 function replayNext() { if (viewIndex < 0) return; viewIndex++; if (viewIndex >= historyMoves.length) exitReplay(); else { renderSnapshot(viewIndex); updateReplayBar(); } }
+
+// ---------- 棋谱导入（坐标 UCCI：a0a1 形式，兼容导出的记谱文本） ----------
+function sqFromLabel(s) {
+  s = (s || '').trim().toLowerCase();
+  if (s.length < 2) return -1;
+  const f = s.charCodeAt(0) - 97, r = parseInt(s.slice(1), 10);
+  if (f < 0 || f > 8 || isNaN(r) || r < 0 || r > 9) return -1;
+  return makeSquare(f, r);
+}
+function importMoves(text) {
+  resetEngine();
+  const tokens = text.match(/[a-i]\d[a-i]\d/g) || [];
+  let ok = 0;
+  for (const tk of tokens) {
+    const f = sqFromLabel(tk.slice(0, 2)), t = sqFromLabel(tk.slice(2, 4));
+    if (f < 0 || t < 0) continue;
+    const legal = engine.generateLegal();
+    const mv = engine._makeMove(f, t);
+    if (legal.includes(mv)) { engine.doMove(mv); historyMoves.push([f, t]); ok++; }
+    else break;
+  }
+  rebuildLogFromHistory(); refreshBoard();
+  appendLog('📥 已导入 ' + ok + ' 手棋谱');
+  return ok;
+}
 
 // ---------- 棋谱导出 ----------
 function exportPGN() {
@@ -4202,8 +4355,10 @@ function exportPGN() {
       get stats() { return stats; },
       get onlineOver() { return onlineOver; },
       get moveTimes() { return moveTimes; },
-      newGame, undoMove, refreshBoard, replayMoves, rebuildLogFromHistory, exportPGN,
+      newGame, undoMove, refreshBoard, replayMoves, rebuildLogFromHistory, exportPGN, importMoves, suggestMove,
       applyLocalMode, netOn, recordResult, setStatus, appendLog, activeSide,
+      moveReason,
+      get noCapturePlies() { return pliesNoCapture; },
       setPlayerSide(s) { playerSide = s; },
       setPerspective(f) { board.flipped = f; refreshBoard(); },
       setAiStyle(v) { aiStyle = v; },
@@ -4211,6 +4366,7 @@ function exportPGN() {
       setGridWidth(w) { board.lineWidth = parseFloat(w) || 1.2; board.draw(); },
       setWinner(sq) { board.winnerSq = sq; board.draw(); },
       replayTo(k) { viewIndex = k; renderSnapshot(k); updateReplayBar(); },
+      replayNext, replayPrev,
       exitReplay,
       refreshRecentList,
       reload: () => location.reload(),
@@ -4280,6 +4436,8 @@ function exportPGN() {
       document.getElementById('soundBadge').textContent = soundOn ? '音效 开' : '音效 关';
       if (soundOn) sound('move');
     });
+    const animSel = document.getElementById('animSel');
+    if (animSel) animSel.addEventListener('change', () => document.body.classList.toggle('no-anim', animSel.value === '0'));
     document.getElementById('handicapSel').addEventListener('change', e => {
       handicap = parseInt(e.target.value, 10);
       if (!netOn()) newGame();
@@ -4404,6 +4562,10 @@ function exportPGN() {
   if (typeof window.XQ === 'undefined') return;
   const $ = id => document.getElementById(id);
 
+  // 全局异常兜底：记录到棋谱日志，避免静默失败
+  window.addEventListener('error', e => { try { window.XQ.appendLog('⚠️ 脚本异常：' + (e.message || '未知错误')); } catch (_) {} });
+  window.addEventListener('unhandledrejection', e => { try { window.XQ.appendLog('⚠️ 异步异常：' + (e.reason && e.reason.message || e.reason || '未知')); } catch (_) {} });
+
   // 色盲配色
   const cbBtn = $('cbBtn');
   if (cbBtn) cbBtn.addEventListener('click', () => {
@@ -4416,12 +4578,23 @@ function exportPGN() {
   const gridSel = $('gridSel');
   if (gridSel) gridSel.addEventListener('change', () => window.XQ.setGridWidth(gridSel.value));
 
-  // 杀棋习题（基础残局：红帅 + 车 vs 黑将）
+  // 残局习题（由易到难，逐题切换）
+  const PUZZLES = [
+    { title: '入门·车胜单将', fen: '9/9/9/9/9/9/4k4/9/9/3K3R1 w - - 0 1', tip: '用车控制横线或纵线，逐步逼将' },
+    { title: '简单·车控中路', fen: '9/9/9/9/9/4k4/9/9/3K4R/9 w - - 0 1', tip: '先把车调到能封死将路的位置' },
+    { title: '进阶·马兵配合', fen: '9/9/9/9/3p4/9/4k4/9/3K4N/9 w - - 0 1', tip: '马控点位，兵慢慢推进，注意别送兵' }
+  ];
+  let puzzleIdx = 0;
   const puzzleBtn = $('puzzleBtn');
   if (puzzleBtn) puzzleBtn.addEventListener('click', () => {
-    window.XQ.loadFEN('9/9/9/9/9/9/4k4/9/9/3K3R1 w - - 0 1');
-    window.XQ.appendLog('🧩 习题：红方车胜单将，想想如何一步成杀');
+    const p = PUZZLES[puzzleIdx % PUZZLES.length];
+    puzzleIdx++;
+    window.XQ.loadFEN(p.fen);
+    window.XQ.appendLog('🧩 ' + p.title + '：' + p.tip);
   });
+  // AI 参考着法
+  const hintBtn = $('hintBtn');
+  if (hintBtn) hintBtn.addEventListener('click', () => window.XQ.suggestMove());
 
   // 分享图：棋盘 + 结果标题；已配置云端时同时生成可回看的分享链接
   const shareBtn = $('shareBtn');
@@ -4463,9 +4636,30 @@ function exportPGN() {
     }
   });
 
+  // 复盘自动播放
+  let autoTimer = null;
+  const repAuto = $('repAuto');
+  if (repAuto) repAuto.addEventListener('click', () => {
+    if (autoTimer) { clearInterval(autoTimer); autoTimer = null; repAuto.textContent = '▶ 自动'; return; }
+    const total = (window.XQ.historyMoves || []).length;
+    if (!total) return;
+    repAuto.textContent = '⏸ 停止';
+    autoTimer = setInterval(() => {
+      window.XQ.replayNext();
+      const pos = $('repPos') ? $('repPos').textContent : '';
+      if (pos.indexOf(total + ' /') === 0) { clearInterval(autoTimer); autoTimer = null; repAuto.textContent = '▶ 自动'; }
+    }, 1200);
+  });
+
   // 本地导出棋谱（中文记谱 + 坐标）
   const exportBtn = $('exportBtn');
   if (exportBtn) exportBtn.addEventListener('click', () => window.XQ.exportPGN());
+  // 导入坐标棋谱复盘
+  const importBtn = $('importBtn');
+  if (importBtn) importBtn.addEventListener('click', () => {
+    const text = window.prompt('粘贴棋谱文本（含 a0a1 形式的坐标即可）：');
+    if (text && text.trim()) window.XQ.importMoves(text);
+  });
 
   // 子力评分曲线
   const curve = $('curveCanvas');
@@ -4733,6 +4927,85 @@ var SB = (function () {
         .then(r => cb(r.error, r.data || []));
     });
   }
+  // 我的云端棋谱
+  function listGames(cb) {
+    _onAuth((err, sb) => {
+      if (err) return cb(err);
+      if (!currentUser()) return cb(null, []);
+      sb.from('games').select('id,result,mode,difficulty,moves,opening,duration_sec,created_at')
+        .order('created_at', { ascending: false }).limit(50)
+        .then(r => cb(r.error, r.data || []));
+    });
+  }
+  // 我的收藏局面
+  function listCollections(cb) {
+    _onAuth((err, sb) => {
+      if (err) return cb(err);
+      if (!currentUser()) return cb(null, []);
+      sb.from('collections').select('id,puzzle_id,saved_fen,note,created_at')
+        .order('created_at', { ascending: false }).limit(50)
+        .then(r => cb(r.error, r.data || []));
+    });
+  }
+  // 未完成局云草稿（每账号一条，upsert）
+  function saveDraft(fen, moves, side, cb) {
+    _onAuth((err, sb) => {
+      if (err) return cb(err);
+      if (!currentUser()) return cb(null);
+      const payload = { account_id: currentUser().id, fen, moves, side, updated_at: new Date().toISOString() };
+      sb.from('drafts').upsert(payload, { onConflict: 'account_id' })
+        .then(r => cb(r.error));
+    });
+  }
+  function loadDraft(cb) {
+    _onAuth((err, sb) => {
+      if (err) return cb(err);
+      if (!currentUser()) return cb(null, null);
+      sb.from('drafts').select('fen,moves,side,updated_at').maybeSingle()
+        .then(r => cb(r.error, r.data || null));
+    });
+  }
+  function clearDraft(cb) {
+    _onAuth((err, sb) => {
+      if (err) return cb(err);
+      if (!currentUser()) return cb(null);
+      sb.from('drafts').delete().eq('account_id', currentUser().id)
+        .then(r => cb(r.error));
+    });
+  }
+  // 公告
+  function listAnnouncements(cb) {
+    _onAuth((err, sb) => {
+      if (err) return cb(err);
+      sb.from('announcements').select('title,body,published_at').eq('active', true)
+        .order('published_at', { ascending: false }).limit(10)
+        .then(r => cb(r.error, r.data || []));
+    });
+  }
+  // 分享回看
+  function getShare(id, cb) {
+    _onAuth((err, sb) => {
+      if (err) return cb(err);
+      sb.from('shares').select('*').eq('id', id).maybeSingle()
+        .then(r => cb(r.error, r.data));
+    });
+  }
+  // Realtime 房间成员订阅（观战人数互备，失败仍走轮询）
+  let realtimeChan = null;
+  function watchRoom(code, cb) {
+    unwatchRoom();
+    _onAuth((err, sb) => {
+      if (err) return;
+      try {
+        realtimeChan = sb.channel('room-' + code)
+          .on('postgres_changes', { event: '*', table: 'room_members', filter: 'code=eq.' + code }, () => cb && cb())
+          .subscribe();
+      } catch (e) {}
+    });
+  }
+  function unwatchRoom() {
+    try { if (realtimeChan) { realtimeChan.unsubscribe(); realtimeChan = null; } } catch (e) {}
+  }
   function exportMyData(cb) {
     _onAuth((err, sb) => {
       if (err) return cb(err);
@@ -4755,7 +5028,9 @@ var SB = (function () {
 
   return { configured, cloudPush, cloudPull, shareCreate, roomJoin, roomLeave, spectatorCount, setAllowSpectators, refreshBadge, uid,
     isAuthed, signIn, signUp, signOut, getAccount, submitGame, leaderboard,
-    saveCollection, listPuzzles, exportMyData, deleteMyData };
+    saveCollection, listPuzzles, exportMyData, deleteMyData,
+    listGames, listCollections, listAnnouncements, getShare, watchRoom, unwatchRoom,
+    saveDraft, loadDraft, clearDraft };
 })();
 
 // 配置面板绑定
@@ -4787,12 +5062,55 @@ var SB = (function () {
       if (err) { if (accBox) accBox.textContent = '账号信息读取失败：' + err.message; return; }
       const a = acc || {};
       const name = a.nickname || '已登录玩家';
+      const total = (a.wins || 0) + (a.losses || 0) + (a.draws || 0);
+      const rate = total ? Math.round((a.wins || 0) * 100 / total) : 0;
       if (accBox) accBox.innerHTML =
         `<b>${name}</b> · 评分 ${a.rating ?? 1200}<br>` +
-        `胜 ${a.wins || 0} · 负 ${a.losses || 0} · 和 ${a.draws || 0} · 连胜 ${a.streak || 0} · 共 ${a.games_played || 0} 局`;
+        `胜 ${a.wins || 0} · 负 ${a.losses || 0} · 和 ${a.draws || 0} · 胜率 ${rate}%<br>` +
+        `当前连胜 ${a.streak || 0} · 最佳连胜 ${a.best_streak || 0} · 共 ${a.games_played || 0} 局` +
+        `<span id="modeBreak"></span>`;
       if (logoutBtn) logoutBtn.style.display = '';
+      loadRemoteDraft();
+      // 按模式细分战绩
+      SB.listGames((gErr, rows) => {
+        if (gErr || !rows) return;
+        const box = $('modeBreak'); if (!box) return;
+        const stat = { ai: [0, 0, 0], online: [0, 0, 0], local: [0, 0, 0] };
+        rows.forEach(g => { const s = stat[g.mode] || stat.ai; const k = g.result === 'win' ? 0 : g.result === 'draw' ? 2 : 1; if (s[k] != null) s[k]++; });
+        const labels = { ai: '人机', online: '联机', local: '本地' };
+        box.innerHTML = '<br>' + Object.keys(stat).map(k => `${labels[k]} ${stat[k][0]}胜${stat[k][1]}负${stat[k][2]}和`).join(' · ');
+      });
     });
   }
+  // 云端草稿：登录后检测未完成局，对局中定时保存，终局/新局自动清草稿
+  let draftChecked = false, lastDraftLen = -1;
+  function loadRemoteDraft() {
+    if (draftChecked) return; draftChecked = true;
+    SB.loadDraft((err, d) => {
+      if (err || !d || !Array.isArray(d.moves) || !d.moves.length) return;
+      try {
+        if (window.confirm('检测到未完成对局（' + d.moves.length + ' 手），是否继续？')) {
+          XQ.replayMoves(d.moves);
+          if (typeof d.side === 'number') XQ.setPlayerSide(d.side);
+          XQ.appendLog('☁️ 已载入云端草稿');
+          lastDraftLen = d.moves.length;
+        }
+      } catch (e) {}
+    });
+  }
+  setInterval(() => {
+    if (!SB.isAuthed() || !window.XQ) return;
+    const los = XQ.historyMoves || [];
+    const over = XQ.onlineOver || (XQ.board && XQ.board.winnerSq >= 0);
+    if (over || !los.length) {
+      if (lastDraftLen !== 0) { lastDraftLen = 0; SB.clearDraft(() => {}); }
+      return;
+    }
+    if (XQ.netOn && XQ.netOn()) return;
+    if (lastDraftLen === los.length) return;
+    lastDraftLen = los.length;
+    SB.saveDraft(null, los, XQ.playerSide, () => {});
+  }, 5000);
   function rankList() {
     SB.leaderboard((err, rows) => {
       if (!rankBox) return;
@@ -4849,6 +5167,78 @@ var SB = (function () {
       SB.signOut(() => { refreshAccount(); window.XQ && XQ.appendLog('🗑 已注销并清除云端数据'); });
     });
   });
+  // ---------- 云端棋谱 / 收藏 / 题库 / 公告 ----------
+  const cloudList = $('cloudList');
+  const label = { win: '✅ 胜', loss: '❎ 负', lose: '❎ 负', draw: '🤝 和' };
+  function showCloud(html) { if (cloudList) { cloudList.style.display = ''; cloudList.innerHTML = html; } }
+  function fmtTime(t) { try { return new Date(t).toLocaleString('zh-CN', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }); } catch (e) { return t || ''; } }
+
+  function loadGames() {
+    SB.listGames((err, rows) => {
+      if (err) return showCloud('<div style="color:#c98a8a">读取失败：' + err.message + '</div>');
+      if (!rows.length) return showCloud('<div style="color:#8aa7c4">暂无云端对局，登录后对局会自动存档</div>');
+      showCloud(rows.map((g, i) =>
+        `<div data-kind="game" data-i="${i}"><b>${label[g.result] || g.result}</b> ${g.mode}${g.difficulty ? ' · ' + g.difficulty : ''} · ${(g.moves || []).length}手 · ${fmtTime(g.created_at)}</div>`
+      ).join(''));
+      cloudList.querySelectorAll('[data-kind="game"]').forEach(d => d.addEventListener('click', () => {
+        const g = rows[+d.dataset.i];
+        if (g && Array.isArray(g.moves) && g.moves.length) { window.XQ.replayMoves(g.moves); window.XQ.appendLog('📂 已载入云端对局（只读复盘）'); }
+      }));
+    });
+  }
+  function loadCollections() {
+    SB.listCollections((err, rows) => {
+      if (err) return showCloud('<div style="color:#c98a8a">读取失败：' + err.message + '</div>');
+      if (!rows.length) return showCloud('<div style="color:#8aa7c4">暂无收藏局面</div>');
+      showCloud(rows.map((c, i) => {
+        let moves = null, at = '';
+        try { const n = JSON.parse(c.note || 'null'); if (n) { moves = n.moves; at = n.at || ''; } } catch (e) {}
+        return `<div data-kind="col" data-i="${i}">⭐ 收藏 · ${moves ? moves.length + '手' : '局面'}${at ? ' · ' + fmtTime(at) : ''}</div>`;
+      }).join(''));
+      cloudList.querySelectorAll('[data-kind="col"]').forEach(d => d.addEventListener('click', () => {
+        const c = rows[+d.dataset.i];
+        let moves = null;
+        try { const n = JSON.parse(c.note || 'null'); if (n) moves = n.moves; } catch (e) {}
+        if (moves && moves.length) { window.XQ.replayMoves(moves); window.XQ.appendLog('⭐ 已载入收藏局面'); }
+        else if (c.saved_fen) { window.XQ.loadFEN(c.saved_fen); window.XQ.appendLog('⭐ 已载入收藏局面'); }
+      }));
+    });
+  }
+  function loadPuzzles() {
+    SB.listPuzzles((err, rows) => {
+      if (err) return showCloud('<div style="color:#c98a8a">读取失败：' + err.message + '</div>');
+      if (!rows.length) return showCloud('<div style="color:#8aa7c4">题库暂无收录题，先用本地习题练习</div>');
+      showCloud(rows.map((p, i) =>
+        `<div data-kind="puz" data-i="${i}"><b>${p.title || '杀题'}</b> ${p.category || ''} · ${p.level ? '难度 ' + p.level : ''}</div>`
+      ).join(''));
+      cloudList.querySelectorAll('[data-kind="puz"]').forEach(d => d.addEventListener('click', () => {
+        const p = rows[+d.dataset.i];
+        if (p && p.fen) { window.XQ.loadFEN(p.fen); window.XQ.appendLog('🧩 ' + (p.title || '杀题')); }
+      }));
+    });
+  }
+  function loadAnnouncements() {
+    SB.listAnnouncements((err, rows) => {
+      if (err) return showCloud('<div style="color:#c98a8a">读取失败：' + err.message + '</div>');
+      if (!rows.length) return showCloud('<div style="color:#8aa7c4">暂无公告</div>');
+      showCloud(rows.map(a => `<div><b>📢 ${a.title}</b><br><span style="color:#5b7ea6">${a.body || ''}</span></div>`).join(''));
+    });
+  }
+  if ($('cloudGamesBtn')) $('cloudGamesBtn').addEventListener('click', loadGames);
+  if ($('collectBtn')) $('collectBtn').addEventListener('click', loadCollections);
+  if ($('puzzleListBtn')) $('puzzleListBtn').addEventListener('click', loadPuzzles);
+  if ($('announceBtn')) $('announceBtn').addEventListener('click', loadAnnouncements);
+
+  // 分享链接回看：?share=<id>
+  try {
+    const shareId = new URLSearchParams(location.search).get('share');
+    if (shareId) SB.getShare(shareId, (err, row) => {
+      if (err || !row) { window.XQ && XQ.appendLog('分享对局不存在或已删除'); return; }
+      const los = (row.payload && row.payload.los) || row.los || [];
+      if (los.length) { window.XQ.replayMoves(los); window.XQ.appendLog('🔗 已通过分享链接载入对局'); }
+    });
+  } catch (e) {}
+
   window.addEventListener('xq-auth', refreshAccount);
   refreshAccount();
   try {
@@ -4859,20 +5249,24 @@ var SB = (function () {
   SB.refreshBadge();
 
   // 云端 presence：观战人数 + 房主观战开关（仅在配置了 Supabase 时生效）
-  let allowSpec = true;
+  let allowSpec = true, lastRoom = '';
   function roomInfo() {
     if (typeof NET === 'undefined' || !NET.online()) return null;
     const d = NET._dbg ? NET._dbg() : {};
     return d.room ? { room: d.room, isHost: !!d.isHost, isSpec: !!d.isSpectator } : null;
   }
+  function refreshSpecCount(room) {
+    SB.spectatorCount(room, n => { const el = $('netSpecCount'); if (el) el.textContent = '观战 ' + n + ' 人'; });
+  }
   setInterval(() => {
     const info = roomInfo();
     const countEl = $('netSpecCount'), toggle = $('netSpecToggle');
-    if (!info) { if (countEl) countEl.textContent = '观战 0 人'; if (toggle) toggle.style.display = 'none'; return; }
+    if (!info) { if (countEl) countEl.textContent = '观战 0 人'; if (toggle) toggle.style.display = 'none'; lastRoom = ''; SB.unwatchRoom(); return; }
     if (!SB.configured()) return;
     const role = info.isSpec ? 'spectator' : (info.isHost ? 'host' : 'guest');
     SB.roomJoin(info.room, role);
-    SB.spectatorCount(info.room, n => { if (countEl) countEl.textContent = '观战 ' + n + ' 人'; });
+    if (lastRoom !== info.room) { lastRoom = info.room; SB.watchRoom(info.room, () => refreshSpecCount(info.room)); }
+    refreshSpecCount(info.room);
     if (toggle) {
       toggle.style.display = info.isHost ? '' : 'none';
       toggle.textContent = '允许观战：' + (allowSpec ? '开' : '关');
