@@ -338,7 +338,15 @@ body.high-contrast #logBox{background:#0d1b2a;color:#e8f2ff}
         <button class="mini-btn" id="sbPull">⬇️ 下载战绩</button>
       </div>
       <div id="sbAccount" style="font-size:11px;color:#5b7ea6;line-height:1.6;margin-top:2px"></div>
+      <div class="fen-wrap" style="margin-top:4px">
+        <input id="sbEmail" type="email" placeholder="邮箱" autocomplete="email" style="font-family:inherit">
+      </div>
+      <div class="fen-wrap" style="margin-top:4px">
+        <input id="sbPw" type="password" placeholder="密码" autocomplete="current-password" style="font-family:inherit">
+      </div>
       <div class="tool-row" style="gap:6px;flex-wrap:wrap;margin-top:4px">
+        <button class="mini-btn" id="sbLogin">登录</button>
+        <button class="mini-btn" id="sbSignup">注册</button>
         <button class="mini-btn" id="sbGithub" title="使用 GitHub 账号登录">GitHub 登录</button>
         <button class="mini-btn" id="sbLogout" style="display:none">退出登录</button>
       </div>
@@ -5062,7 +5070,7 @@ var SB = (function () {
   const accBox = $('sbAccount'), rankBox = $('sbRankList'), logoutBtn = $('sbLogout');
   function refreshAccount() {
     if (!SB.isAuthed()) {
-      if (accBox) accBox.innerHTML = '<span style="color:#8aa7c4">未登录：战绩仅存本地；用 GitHub 登录后计入积分与排行</span>';
+      if (accBox) accBox.innerHTML = '<span style="color:#8aa7c4">未登录：战绩仅存本地；登录后计入积分与排行</span>';
       if (logoutBtn) logoutBtn.style.display = 'none';
       return;
     }
@@ -5130,6 +5138,24 @@ var SB = (function () {
       ).join('');
     });
   }
+  const email = $('sbEmail'), pw = $('sbPw');
+  if ($('sbLogin')) $('sbLogin').addEventListener('click', () => {
+    const e = (email.value || '').trim(), p = pw.value || '';
+    if (!e || !p) { window.XQ && XQ.appendLog('请输入邮箱和密码'); return; }
+    SB.signIn(e, p, err => {
+      if (err) { window.XQ && XQ.appendLog('登录失败：' + err.message); return; }
+      window.XQ && XQ.appendLog('✅ 登录成功'); refreshAccount();
+    });
+  });
+  if ($('sbSignup')) $('sbSignup').addEventListener('click', () => {
+    const e = (email.value || '').trim(), p = pw.value || '';
+    if (!e || !p) { window.XQ && XQ.appendLog('请输入邮箱和密码'); return; }
+    SB.signUp(e, p, (err, user) => {
+      if (err) { window.XQ && XQ.appendLog('注册失败：' + err.message); return; }
+      window.XQ && XQ.appendLog(user ? '✅ 注册成功，已自动登录' : '✅ 注册成功，请按邮件提示确认后登录');
+      refreshAccount();
+    });
+  });
   if ($('sbGithub')) $('sbGithub').addEventListener('click', () => {
     SB.signInOAuth('github', err => {
       if (err) { window.XQ && XQ.appendLog('GitHub 登录失败：' + err.message); return; }
