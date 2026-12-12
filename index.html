@@ -346,6 +346,7 @@ body.high-contrast #logBox{background:#0d1b2a;color:#e8f2ff}
         <button class="mini-btn" id="sbLogin">登录</button>
         <button class="mini-btn" id="sbSignup">注册</button>
         <button class="mini-btn" id="sbLogout" style="display:none">退出登录</button>
+        <button class="mini-btn" id="sbGithub" title="需在 Supabase 后台开启 GitHub 供应商">GitHub 登录</button>
       </div>
       <div id="sbAccount" style="font-size:11px;color:#5b7ea6;line-height:1.6;margin-top:4px"></div>
       <div class="tool-row" style="margin-top:6px">
@@ -4876,6 +4877,14 @@ var SB = (function () {
       sb.auth.signUp({ email, password: pw }).then(r => cb(r.error, r.data && r.data.user));
     });
   }
+  function signInOAuth(provider, cb) {
+    _onAuth((err, sb) => {
+      if (err) return cb(err);
+      const http = location.protocol && location.protocol.indexOf('http') === 0;
+      const redirectTo = http ? location.origin + location.pathname : undefined;
+      sb.auth.signInWithOAuth({ provider, options: redirectTo ? { redirectTo } : {} }).then(r => cb(r.error));
+    });
+  }
   function signOut(cb) {
     _onAuth((err, sb) => {
       if (err) return cb(err);
@@ -5030,7 +5039,7 @@ var SB = (function () {
   function refreshBadge() { status(configured() ? '已配置' : '未配置'); }
 
   return { configured, cloudPush, cloudPull, shareCreate, roomJoin, roomLeave, spectatorCount, setAllowSpectators, refreshBadge, uid,
-    isAuthed, signIn, signUp, signOut, getAccount, submitGame, leaderboard,
+    isAuthed, signIn, signUp, signInOAuth, signOut, getAccount, submitGame, leaderboard,
     saveCollection, listPuzzles, exportMyData, deleteMyData,
     listGames, listCollections, listAnnouncements, getShare, watchRoom, unwatchRoom,
     saveDraft, loadDraft, clearDraft };
@@ -5141,6 +5150,11 @@ var SB = (function () {
       if (err) { window.XQ && XQ.appendLog('注册失败：' + err.message); return; }
       window.XQ && XQ.appendLog(user ? '✅ 注册成功，已自动登录' : '✅ 注册成功，请按邮件提示确认后登录');
       refreshAccount();
+    });
+  });
+  if ($('sbGithub')) $('sbGithub').addEventListener('click', () => {
+    SB.signInOAuth('github', err => {
+      if (err) { window.XQ && XQ.appendLog('GitHub 登录失败：' + err.message); return; }
     });
   });
   if (logoutBtn) logoutBtn.addEventListener('click', () => SB.signOut(() => { refreshAccount(); if (rankBox) rankBox.style.display = 'none'; }));
