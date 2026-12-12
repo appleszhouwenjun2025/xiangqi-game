@@ -5139,19 +5139,37 @@ var SB = (function () {
     });
   }
   const email = $('sbEmail'), pw = $('sbPw');
+  function authMsg(err) {
+    const m = (err && (err.message || err.error_description)) || '';
+    const c = err && (err.code || '');
+    if (/already registered|email_already_exists/i.test(m) || c === 'email_already_exists')
+      return '该邮箱已注册；若是用 GitHub 登录的，请直接点「GitHub 登录」';
+    if (/invalid login credentials/i.test(m) || c === 'invalid_credentials')
+      return '邮箱或密码不正确；若当初用 GitHub 注册，请改用「GitHub 登录」';
+    if (/email not confirmed|email_not_confirmed/i.test(m))
+      return '邮箱尚未确认，请查收确认邮件后再登录';
+    if (/weak password|password too short|at least 6/i.test(m))
+      return '密码太短，至少 6 位';
+    return m || '操作失败';
+  }
+  function credsValid(e, p) {
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)) { window.XQ && XQ.appendLog('请输入正确的邮箱地址'); return false; }
+    if (p.length < 6) { window.XQ && XQ.appendLog('密码至少 6 位'); return false; }
+    return true;
+  }
   if ($('sbLogin')) $('sbLogin').addEventListener('click', () => {
     const e = (email.value || '').trim(), p = pw.value || '';
-    if (!e || !p) { window.XQ && XQ.appendLog('请输入邮箱和密码'); return; }
+    if (!credsValid(e, p)) return;
     SB.signIn(e, p, err => {
-      if (err) { window.XQ && XQ.appendLog('登录失败：' + err.message); return; }
+      if (err) { window.XQ && XQ.appendLog('登录失败：' + authMsg(err)); return; }
       window.XQ && XQ.appendLog('✅ 登录成功'); refreshAccount();
     });
   });
   if ($('sbSignup')) $('sbSignup').addEventListener('click', () => {
     const e = (email.value || '').trim(), p = pw.value || '';
-    if (!e || !p) { window.XQ && XQ.appendLog('请输入邮箱和密码'); return; }
+    if (!credsValid(e, p)) return;
     SB.signUp(e, p, (err, user) => {
-      if (err) { window.XQ && XQ.appendLog('注册失败：' + err.message); return; }
+      if (err) { window.XQ && XQ.appendLog('注册失败：' + authMsg(err)); return; }
       window.XQ && XQ.appendLog(user ? '✅ 注册成功，已自动登录' : '✅ 注册成功，请按邮件提示确认后登录');
       refreshAccount();
     });
