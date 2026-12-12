@@ -31,13 +31,13 @@ canvas {
   border-radius: 12px; box-shadow: 0 0 0 2px #bfdffa;
   max-width: 100%; height: auto;
 }
-.sidebar { width: 280px; display: flex; flex-direction: column; gap: 12px; color: #25405c; }
-.title { font-size: 26px; font-weight: 800; text-shadow: 2px 2px 0 #d8ecff; letter-spacing: 2px; color: #25405c; line-height: 1.2; }
-.title small { display: block; font-size: 12px; font-weight: 600; color: #6f93b4; letter-spacing: 0; text-shadow: none; margin-top: 4px; }
+.sidebar { width: 264px; display: flex; flex-direction: column; gap: 8px; color: #25405c; }
+.title { font-size: 22px; font-weight: 800; text-shadow: 2px 2px 0 #d8ecff; letter-spacing: 2px; color: #25405c; line-height: 1.2; }
+.title small { display: block; font-size: 11.5px; font-weight: 600; color: #6f93b4; letter-spacing: 0; text-shadow: none; margin-top: 3px; }
 .control-group {
-  background: #f2faff; padding: 14px 16px; border-radius: 20px;
+  background: #f2faff; padding: 10px 12px; border-radius: 16px;
   box-shadow: inset 0 2px 5px rgba(120,160,210,.12);
-  display: flex; flex-direction: column; gap: 10px;
+  display: flex; flex-direction: column; gap: 7px;
 }
 .difficulty-row { display: flex; flex-wrap: wrap; gap: 6px; }
 .difficulty-btn {
@@ -138,7 +138,7 @@ body.no-anim *,body.no-anim *::before,body.no-anim *::after{transition:none!impo
 @media (prefers-reduced-motion: reduce){*{transition:none!important;animation:none!important}}
 
 .tool-row{display:flex;gap:6px;flex-wrap:wrap}
-.mini-btn{flex:1;min-width:64px;padding:7px 4px;border:1px solid #cfe0f5;background:#fff;color:#2c5f92;border-radius:10px;font-weight:700;font-size:12.5px;cursor:pointer;font-family:inherit}
+.mini-btn{flex:1;min-width:64px;padding:6px 4px;border:1px solid #cfe0f5;background:#fff;color:#2c5f92;border-radius:10px;font-weight:700;font-size:12px;cursor:pointer;font-family:inherit}
 .mini-btn.active{background:#6aabf2;color:#fff;border-color:#6aabf2}
 .mini-btn:disabled{opacity:.5;cursor:not-allowed}
 
@@ -166,7 +166,7 @@ body.no-anim *,body.no-anim *::before,body.no-anim *::after{transition:none!impo
 .extra-row .mini-btn{min-width:72px}
 .fen-wrap{display:flex;gap:6px}
 .fen-wrap input{flex:1;min-width:0;padding:7px 9px;border:1px solid #cfe0f5;border-radius:10px;font-family:monospace;font-size:11px;color:#2c5f92}
-.recent-list{max-height:120px;overflow-y:auto;font-size:12px;color:#33526f;line-height:1.7}
+.recent-list{max-height:88px;overflow-y:auto;font-size:12px;color:#33526f;line-height:1.7}
 .recent-list div{padding:3px 4px;border-bottom:1px dashed #e3eefb}
 .recent-list b{color:#2c5f92}
 body.high-contrast .status-box{background:#10243c;border-color:#0a1826}
@@ -330,32 +330,25 @@ body.high-contrast #logBox{background:#0d1b2a;color:#e8f2ff}
 
     <div class="control-group" id="sbGroup">
       <div style="display:flex;justify-content:space-between;align-items:center;">
-        <span style="font-weight:700;">云端存档（可选）</span>
+        <span style="font-weight:700;">云端存档</span>
         <span class="learning-badge" id="sbStatus">未配置</span>
       </div>
-      <input id="sbUrl" placeholder="Supabase 项目地址 https://xxx.supabase.co" autocomplete="off" style="width:100%;padding:7px 9px;border:1px solid #cfe0f5;border-radius:10px;font-size:11px;font-family:inherit">
-      <input id="sbKey" placeholder="publishable 公钥（已预填）" autocomplete="off" style="width:100%;padding:7px 9px;border:1px solid #cfe0f5;border-radius:10px;font-size:11px;font-family:inherit">
-      <div class="tool-row">
-        <button class="mini-btn" id="sbSave">保存配置</button>
+      <div class="tool-row" style="gap:6px;flex-wrap:wrap">
         <button class="mini-btn" id="sbPush">☁️ 上传战绩</button>
         <button class="mini-btn" id="sbPull">⬇️ 下载战绩</button>
       </div>
-      <div class="tool-row" style="gap:6px;flex-wrap:wrap;margin-top:6px">
-        <input id="sbEmail" type="email" placeholder="邮箱（登录 / 注册）" autocomplete="email" style="flex:1 1 100%;padding:7px 9px;border:1px solid #cfe0f5;border-radius:10px;font-size:11px;font-family:inherit">
-        <input id="sbPw" type="password" placeholder="密码" autocomplete="current-password" style="flex:1 1 100%;padding:7px 9px;border:1px solid #cfe0f5;border-radius:10px;font-size:11px;font-family:inherit">
-        <button class="mini-btn" id="sbLogin">登录</button>
-        <button class="mini-btn" id="sbSignup">注册</button>
-        <button class="mini-btn" id="sbLogout" style="display:none">退出登录</button>
+      <div id="sbAccount" style="font-size:11px;color:#5b7ea6;line-height:1.6;margin-top:2px"></div>
+      <div class="tool-row" style="gap:6px;flex-wrap:wrap;margin-top:4px">
         <button class="mini-btn" id="sbGithub" title="使用 GitHub 账号登录">GitHub 登录</button>
+        <button class="mini-btn" id="sbLogout" style="display:none">退出登录</button>
       </div>
-      <div id="sbAccount" style="font-size:11px;color:#5b7ea6;line-height:1.6;margin-top:4px"></div>
-      <div class="tool-row" style="margin-top:6px">
+      <div class="tool-row" style="margin-top:4px">
         <button class="mini-btn" id="sbRank">🏆 排行榜</button>
         <button class="mini-btn" id="sbCollect">⭐ 收藏局面</button>
         <button class="mini-btn" id="sbExport">📤 导出数据</button>
         <button class="mini-btn" id="sbDelete">🗑 注销数据</button>
       </div>
-      <div class="recent-list" id="sbRankList" style="display:none;margin-top:6px"></div>
+      <div class="recent-list" id="sbRankList" style="display:none;margin-top:4px"></div>
     </div>
 
     <div class="control-group" id="netGroup">
@@ -4919,9 +4912,21 @@ var SB = (function () {
     });
   }
   function leaderboard(cb) {
-    _onAuth((err, sb) => {
+    getClient((err, sb) => {
       if (err) return cb(err);
-      sb.rpc('leaderboard', { p_limit: 20 }).then(r => cb(r.error, r.data || []));
+      sb.rpc('leaderboard', { p_limit: 20 }).then(r => {
+        if (!r.error && r.data && r.data.length) return cb(null, r.data);
+        // 兜底：登录账号榜为空时，合并匿名 profiles 里的本地战绩上榜
+        sb.from('profiles').select('nickname, stats').limit(50).then(pr => {
+          if (pr.error) return cb(r.error || pr.error, []);
+          const rows = (pr.data || []).map(p => {
+            const s = p.stats || {};
+            return { nickname: p.nickname || '玩家', rating: 1200,
+              wins: s.win || 0, losses: s.lose || 0, draws: s.draw || 0 };
+          }).sort((a, b) => (b.wins - a.wins) || (b.draws - a.draws) || (b.losses - a.losses));
+          cb(null, rows);
+        });
+      });
     });
   }
   function saveCollection(payload, cb) {
@@ -5049,16 +5054,7 @@ var SB = (function () {
 (function () {
   if (typeof window.SB === 'undefined') return;
   const $ = id => document.getElementById(id);
-  const DEFAULT_KEY_FALLBACK = 'sb_publishable_3yW252pTmZFzDJfm-56A5A_MjCowymf';
-  const DEFAULT_URL_FALLBACK = 'https://jhtwkwcfcjpgxnmymsqx.supabase.co';
-  const save = $('sbSave'), push = $('sbPush'), pull = $('sbPull');
-  if (save) save.addEventListener('click', () => {
-    const url = ($('sbUrl').value || '').trim().replace(/\/+$/, '');
-    const key = ($('sbKey').value || '').trim();
-    try { localStorage.setItem('xq_sb_v1', JSON.stringify({ url, key })); } catch (e) {}
-    SB.refreshBadge();
-    if (window.XQ) window.XQ.appendLog(url ? '☁️ 云端配置已保存' : '云端配置已清空');
-  });
+  const push = $('sbPush'), pull = $('sbPull');
   if (push) push.addEventListener('click', () => SB.cloudPush());
   if (pull) pull.addEventListener('click', () => SB.cloudPull());
 
@@ -5066,7 +5062,7 @@ var SB = (function () {
   const accBox = $('sbAccount'), rankBox = $('sbRankList'), logoutBtn = $('sbLogout');
   function refreshAccount() {
     if (!SB.isAuthed()) {
-      if (accBox) accBox.innerHTML = '<span style="color:#8aa7c4">未登录：战绩仅存本地；登录后计入积分与排行</span>';
+      if (accBox) accBox.innerHTML = '<span style="color:#8aa7c4">未登录：战绩仅存本地；用 GitHub 登录后计入积分与排行</span>';
       if (logoutBtn) logoutBtn.style.display = 'none';
       return;
     }
@@ -5134,24 +5130,6 @@ var SB = (function () {
       ).join('');
     });
   }
-  const email = $('sbEmail'), pw = $('sbPw');
-  if ($('sbLogin')) $('sbLogin').addEventListener('click', () => {
-    const e = (email.value || '').trim(), p = pw.value || '';
-    if (!e || !p) { window.XQ && XQ.appendLog('请输入邮箱和密码'); return; }
-    SB.signIn(e, p, err => {
-      if (err) { window.XQ && XQ.appendLog('登录失败：' + err.message); return; }
-      window.XQ && XQ.appendLog('✅ 登录成功'); refreshAccount();
-    });
-  });
-  if ($('sbSignup')) $('sbSignup').addEventListener('click', () => {
-    const e = (email.value || '').trim(), p = pw.value || '';
-    if (!e || !p) { window.XQ && XQ.appendLog('请输入邮箱和密码'); return; }
-    SB.signUp(e, p, (err, user) => {
-      if (err) { window.XQ && XQ.appendLog('注册失败：' + err.message); return; }
-      window.XQ && XQ.appendLog(user ? '✅ 注册成功，已自动登录' : '✅ 注册成功，请按邮件提示确认后登录');
-      refreshAccount();
-    });
-  });
   if ($('sbGithub')) $('sbGithub').addEventListener('click', () => {
     SB.signInOAuth('github', err => {
       if (err) { window.XQ && XQ.appendLog('GitHub 登录失败：' + err.message); return; }
@@ -5265,11 +5243,6 @@ var SB = (function () {
 
   window.addEventListener('xq-auth', refreshAccount);
   refreshAccount();
-  try {
-    const c = JSON.parse(localStorage.getItem('xq_sb_v1') || '{}');
-    if ($('sbUrl')) $('sbUrl').value = c.url || DEFAULT_URL_FALLBACK;
-    if ($('sbKey')) $('sbKey').value = c.key || DEFAULT_KEY_FALLBACK;
-  } catch (e) {}
   SB.refreshBadge();
 
   // 云端 presence：观战人数 + 房主观战开关（仅在配置了 Supabase 时生效）
