@@ -3,7 +3,7 @@
 -- 前置：已执行 supabase-schema.sql、supabase-schema-v2.sql
 -- 内容：
 --   1. drafts 未完成局云草稿（每账号一条）
---   2. shares 分享表 RLS：公开可读，本人或匿名可写
+--   2. 旧匿名表 RLS 收紧：shares 仅本人写；profiles/rooms/members 收敛写范围
 --   3. puzzles 题库种子、announcements 公告种子（按 title 幂等）
 -- 在 Supabase Dashboard → SQL Editor 整份运行。
 -- ============================================================

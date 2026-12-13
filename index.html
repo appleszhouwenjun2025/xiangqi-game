@@ -264,7 +264,29 @@ body.anim-slow *{ transition-duration:.45s !important; }
 body.anim-fast *{ transition-duration:.08s !important; }
 body.no-anim *,body.no-anim *::before,body.no-anim *::after{ transition:none !important; animation:none !important; }
 
-/* 桌面 tooltip */
+/* 次要列表面板抽屉 */
+.drawer-mask{position:fixed;inset:0;background:rgba(20,40,70,.4);display:none;z-index:350}
+.drawer-mask.show{display:block}
+.drawer{position:fixed;top:0;right:0;height:100%;width:min(360px,88vw);background:#fff;z-index:351;transform:translateX(100%);transition:transform .22s;display:flex;flex-direction:column;box-shadow:-12px 0 30px rgba(30,70,120,.25)}
+.drawer.show{transform:translateX(0)}
+.drawer-head{display:flex;justify-content:space-between;align-items:center;padding:14px 16px;border-bottom:1px solid #e3eefb;font-weight:700;color:var(--accent-ink)}
+.drawer-body{padding:14px 16px;overflow-y:auto;flex:1}
+.drawer-close{border:none;background:none;font-size:18px;cursor:pointer;color:#6f93b4}
+@media(max-width:900px){.drawer{top:auto;bottom:0;height:55%;width:100%;transform:translateY(100%)}.drawer.show{transform:translateY(0)}}
+
+/* 全局 toast */
+#uiToast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);z-index:500;display:flex;flex-direction:column;gap:8px;align-items:center;pointer-events:none;max-width:86vw}
+.ui-toast{background:rgba(23,42,64,.95);color:#fff;padding:9px 15px;border-radius:12px;font-size:13px;box-shadow:0 8px 22px rgba(30,70,120,.3);animation:toast-in .18s ease;max-width:86vw}
+.ui-toast.ok{border-left:3px solid #35c46a}
+.ui-toast.err{border-left:3px solid #e05555}
+@keyframes toast-in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+
+/* 移动端标签栏 */
+.mobile-tabs{display:none;gap:6px;margin-bottom:10px;flex-wrap:wrap}
+.mobile-tabs button{flex:1;min-width:80px;padding:9px;border:1px solid var(--line);background:#fff;border-radius:12px;font-weight:700;color:var(--accent-ink);cursor:pointer;font-family:inherit}
+.mobile-tabs button.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+@media(max-width:900px){.mobile-tabs{display:flex}.sidebar .control-group.mobile-hidden{display:none!important}}
+
 [title]{ position:relative; }
 @media (hover:hover){
   [title]:hover::after,[title]:focus-visible::after{
@@ -305,6 +327,11 @@ body.no-anim *,body.no-anim *::before,body.no-anim *::after{ transition:none !im
       <small>完整棋规 · 分级 AI 搜索 · 浏览器直接对弈</small>
     </div>
     <div class="onboard-hint" id="onboardHint">入门：先选「难度」和「先后手」，点棋子即可走子；不确定时按 💡 提示。</div>
+    <div class="mobile-tabs" role="tablist" aria-label="面板分组">
+      <button type="button" class="active" data-tab="play" role="tab">对弈</button>
+      <button type="button" data-tab="tool" role="tab">工具</button>
+      <button type="button" data-tab="cloud" role="tab">云端</button>
+    </div>
 
     <div class="control-group" id="sideGroup">
       <div style="display:flex;justify-content:space-between;align-items:center;">
@@ -583,6 +610,13 @@ body.no-anim *,body.no-anim *::before,body.no-anim *::after{ transition:none !im
     </div>
   </div>
 </div>
+
+<div class="drawer-mask" id="drawerMask"></div>
+<aside class="drawer" id="panelDrawer" role="dialog" aria-modal="true" aria-label="列表面板">
+  <div class="drawer-head"><span id="drawerTitle">列表</span><button type="button" class="drawer-close" id="drawerClose" aria-label="关闭面板">✕</button></div>
+  <div class="drawer-body" id="drawerBody"></div>
+</aside>
+<div id="uiToast" aria-live="polite"></div>
 
 <script>
 // engine.js — 纯 JavaScript 中国象棋引擎
@@ -5651,6 +5685,84 @@ var SB = (function () {
   /* 12. 登录错误提示加入 aria-live */
   const sbStatus=$('sbStatus');
   if(sbStatus){ sbStatus.setAttribute('aria-live','assertive'); sbStatus.setAttribute('role','alert'); }
+
+  /* 13. 全局 toast：日志中的结果提示上浮展示 */
+  const toastBox=$('uiToast');
+  function toast(msg, kind){
+    if(!toastBox) return;
+    const t=document.createElement('div');
+    t.className='ui-toast'+(kind?' '+kind:'');
+    t.textContent=msg;
+    toastBox.appendChild(t);
+    setTimeout(()=>{ t.style.opacity='0'; t.style.transition='opacity .2s'; setTimeout(()=>t.remove(),220); }, 2600);
+  }
+  window.XQToast=toast;
+  function hookAppendLog(){
+    if(!window.XQ||!XQ.appendLog||XQ._toastHooked) return;
+    const orig=XQ.appendLog;
+    XQ.appendLog=function(msg){
+      orig.call(this,msg);
+      if(/✅|⭐|📤|🗑|📂|🧩|成功|失败|⚠️|✕|已收藏|已导出/.test(msg)) toast(msg, /失败|⚠️|✕/.test(msg)?'err':'ok');
+    };
+    XQ._toastHooked=true;
+  }
+  setInterval(hookAppendLog, 400);
+
+  /* 14. 异步按钮 loading 态 */
+  function busy(btn, ms){
+    if(!btn||btn.disabled) return;
+    const old=btn.textContent; btn.disabled=true; btn.textContent='…';
+    setTimeout(()=>{ btn.disabled=false; btn.textContent=old; }, ms||1200);
+  }
+  ['sbPush','sbPull','sbLogin','sbSignup','sbGithub','sbRank'].forEach(id=>{
+    const b=$(id); if(b) b.addEventListener('click', ()=>busy(b));
+  });
+
+  /* 15. 次要列表抽屉化 */
+  const drawer=$('panelDrawer'), drawerBody=$('drawerBody'), drawerMask=$('drawerMask'), drawerTitle=$('drawerTitle');
+  const parked={};
+  function openDrawer(title, listId){
+    const list=$(listId); if(!list||!drawerBody) return;
+    if(!parked[listId]) parked[listId]={parent:list.parentNode, next:list.nextSibling};
+    drawerTitle.textContent=title;
+    drawerBody.appendChild(list);
+    list.style.display='';
+    drawer.classList.add('show'); drawerMask.classList.add('show');
+  }
+  function closeDrawer(){
+    drawer.classList.remove('show'); drawerMask.classList.remove('show');
+    Object.keys(parked).forEach(id=>{
+      const p=parked[id], list=$(id);
+      if(list){ if(p.next) p.parent.insertBefore(list,p.next); else p.parent.appendChild(list); }
+    });
+  }
+  const dc=$('drawerClose'); if(dc) dc.addEventListener('click',closeDrawer);
+  if(drawerMask) drawerMask.addEventListener('click',closeDrawer);
+  const drawerMap=[
+    ['cloudGamesBtn','cloudList','云端棋谱'],
+    ['collectBtn','cloudList','收藏局面'],
+    ['puzzleListBtn','cloudList','题库'],
+    ['announceBtn','cloudList','公告'],
+    ['sbRank','sbRankList','排行榜']
+  ];
+  drawerMap.forEach(([bid,lid,title])=>{ const b=$(bid); if(b) b.addEventListener('click',()=>openDrawer(title,lid)); });
+
+  /* 16. 移动端标签页：对弈 / 工具 / 云端 */
+  const tabGroups={ play:['sideGroup','diffGroup','netGroup','netRoomCtl'], tool:['toolGroup','dataGroup'], cloud:['sbGroup'] };
+  const tabBtns=document.querySelectorAll('.mobile-tabs button');
+  function applyTab(tab){
+    document.querySelectorAll('.sidebar .control-group').forEach(g=>{
+      g.classList.toggle('mobile-hidden', !tabGroups[tab].includes(g.id));
+    });
+  }
+  tabBtns.forEach(btn=>{
+    btn.addEventListener('click',()=>{
+      tabBtns.forEach(x=>x.classList.remove('active'));
+      btn.classList.add('active');
+      applyTab(btn.dataset.tab);
+    });
+  });
+  applyTab('play');
 })();
 </script>
 <script>
