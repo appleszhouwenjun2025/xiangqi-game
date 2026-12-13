@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#2c5f92">
 <meta name="description" content="单文件中国象棋：分级 AI、联机对弈、云端战绩与复盘">
 <link rel="manifest" href="manifest.webmanifest">
@@ -180,6 +180,99 @@ body.high-contrast #logBox{background:#0d1b2a;color:#e8f2ff}
   .mini-btn,.difficulty-btn,.net-btn{min-height:44px}
   .container{padding:14px}
 }
+
+/* ============ UI 增强层 ============ */
+:root{
+  --red:#c0392b; --ink:#2b3a4a; --accent:#3f86d6; --accent-ink:#25405c;
+  --panel:#f2faff; --line:#cfe0f5; --txt:#25405c; --muted:#41607f;
+  --focus:#1f6feb;
+}
+body{ background:#eef6ff; }
+.container{ box-shadow:0 10px 28px rgba(120,160,210,.18); border-bottom:4px solid #dceeff; gap:26px; }
+.sidebar{ position:sticky; top:18px; align-self:flex-start; }
+@media (max-width:900px){ .sidebar{ position:static; width:100%; max-width:520px; } }
+
+/* 分组可折叠 */
+.control-group .group-head{ display:flex; justify-content:space-between; align-items:center; cursor:pointer; user-select:none; }
+.control-group .group-head .chev{ font-size:12px; color:#6f93b4; transition:transform .18s; }
+.control-group.collapsed .group-body{ display:none; }
+.control-group.collapsed .group-head .chev{ transform:rotate(-90deg); }
+.control-group{ border:1px solid #e3eefb; box-shadow:none; }
+.control-group.active-group{ border-color:#9cc8f2; background:#ecf6ff; }
+
+/* 按钮平面四态 */
+.action-btn,.difficulty-btn,.mini-btn,.net-btn{ box-shadow:none; transition:background .15s,color .15s,border-color .15s,opacity .15s; }
+.action-btn:active,.difficulty-btn:active,.mini-btn:active{ transform:translateY(1px); }
+.mini-btn:hover,.net-btn:hover{ background:#e6f2ff; }
+.mini-btn.active,.difficulty-btn.active{ box-shadow:none; }
+button:focus-visible,.mini-select:focus-visible,input:focus-visible,select:focus-visible{ outline:2px solid var(--focus); outline-offset:2px; }
+
+/* 输入框统一 + 错误态 */
+.fen-wrap input,.net-joinwrap input,.net-chatrow input,.net-actions input{ border:1.5px solid var(--line); border-radius:10px; background:#fff; color:var(--txt); }
+.fen-wrap input:focus-visible,.net-chatrow input:focus-visible{ border-color:var(--focus); }
+.input-err{ border-color:#d24b43 !important; background:#fff6f5 !important; }
+.field-msg{ font-size:11px; color:#c0392b; min-height:14px; line-height:1.4; }
+.pw-wrap{ position:relative; }
+.pw-wrap input{ padding-right:38px; }
+.pw-eye{ position:absolute; right:6px; top:50%; transform:translateY(-50%); border:none; background:none; cursor:pointer; font-size:14px; color:#6f93b4; padding:4px 6px; }
+
+/* 对比度提升 */
+.credit,.privacy,.net-meta,.online-count,.net-note,.net-statusbar{ color:var(--muted); }
+.recent-list{ color:#2c4a66; }
+
+/* 暗色主题补全面板 */
+body[data-theme="dark"] .control-group,
+body[data-theme="dark"] .captured-box,
+body[data-theme="dark"] .stats{ background:#333c4e; border-color:#4a5568; color:#e8f2ff; }
+body[data-theme="dark"] .mini-btn{ background:#3d4759; color:#dbe9f7; border-color:#56637a; }
+body[data-theme="dark"] .mini-btn.active{ background:var(--accent); color:#fff; }
+body[data-theme="dark"] .fen-wrap input,body[data-theme="dark"] .mini-select{ background:#2b3242; color:#e8f2ff; border-color:#56637a; }
+body[data-theme="dark"] .think-box{ background:#0d1b2a; }
+body[data-theme="dark"] .net-panel{ background:#2b3242; color:#e8f2ff; }
+
+/* 终局结果弹窗 */
+.modal-mask{ position:fixed; inset:0; background:rgba(20,40,70,.5); display:none; align-items:center; justify-content:center; z-index:400; padding:18px; }
+.modal-mask.show{ display:flex; }
+.modal-card{ background:#fff; border-radius:20px; max-width:340px; width:100%; padding:24px 22px; text-align:center; box-shadow:0 24px 60px rgba(30,70,120,.35); }
+.modal-card h2{ margin:0 0 8px; font-size:22px; color:var(--accent-ink); }
+.modal-card p{ margin:0 0 18px; color:var(--muted); font-size:13px; line-height:1.6; }
+.modal-actions{ display:flex; gap:10px; justify-content:center; flex-wrap:wrap; }
+
+/* 思考中转圈 */
+.status-box.thinking{ position:relative; }
+.status-box.thinking::after{ content:""; display:inline-block; width:13px; height:13px; margin-left:8px; border:2px solid rgba(255,255,255,.4); border-top-color:#fff; border-radius:50%; animation:ui-spin .8s linear infinite; vertical-align:-2px; }
+@keyframes ui-spin{ to{ transform:rotate(360deg); } }
+
+/* 复盘进度条 */
+.replay-slider{ flex:1; min-width:80px; accent-color:var(--accent); }
+
+/* 被吃棋子筹码 */
+.cap-chips{ font-size:12px; line-height:1.6; color:var(--muted); min-height:16px; }
+.cap-chips b{ color:var(--accent-ink); }
+
+/* 引导提示 */
+.onboard-hint{ font-size:11.5px; color:var(--muted); background:#eef6ff; border:1px dashed #b9d6f0; border-radius:10px; padding:7px 10px; line-height:1.6; }
+
+/* 棋盘尺寸档位 */
+.board-wrapper[data-size="s"] canvas{ max-width:380px; }
+.board-wrapper[data-size="l"] canvas{ max-width:560px; }
+body[data-font="large"]{ font-size:16.5px; }
+body[data-font="large"] .mini-btn,body[data-font="large"] .mini-select{ font-size:14px; }
+
+/* 动画档位 */
+body.anim-slow *{ transition-duration:.45s !important; }
+body.anim-fast *{ transition-duration:.08s !important; }
+body.no-anim *,body.no-anim *::before,body.no-anim *::after{ transition:none !important; animation:none !important; }
+
+/* 桌面 tooltip */
+[title]{ position:relative; }
+@media (hover:hover){
+  [title]:hover::after,[title]:focus-visible::after{
+    content:attr(title); position:absolute; bottom:calc(100% + 6px); left:50%; transform:translateX(-50%);
+    background:rgba(23,42,64,.95); color:#fff; font-size:11.5px; font-weight:600; line-height:1.4;
+    padding:5px 9px; border-radius:8px; white-space:nowrap; z-index:300; pointer-events:none;
+  }
+}
 </style>
 </head>
 <body>
@@ -193,6 +286,7 @@ body.high-contrast #logBox{background:#0d1b2a;color:#e8f2ff}
       <div class="captured-box" id="capBlack">⚫ 对方：<b id="capBlackScore">0</b></div>
       <div class="captured-box" id="capRed">🔴 我方：<b id="capRedScore">0</b></div>
     </div>
+    <div class="cap-chips" id="capChips" style="max-width:500px;width:100%"></div>
     <div class="score-bar" id="scoreBar" role="img" aria-label="子力对比条">
       <span id="scoreRed"></span><span id="scoreBlack"></span>
     </div>
@@ -200,6 +294,7 @@ body.high-contrast #logBox{background:#0d1b2a;color:#e8f2ff}
     <div class="replay-bar" style="max-width:500px;width:100%;">
       <button id="repPrev">⏮ 上一手</button>
       <span class="replay-pos" id="repPos">0 / 0</span>
+      <input type="range" class="replay-slider" id="repSlider" min="0" max="0" value="0" aria-label="复盘进度条">
       <button id="repNext">下一手 ⏭</button>
       <button id="repAuto">▶ 自动</button>
     </div>
@@ -209,6 +304,7 @@ body.high-contrast #logBox{background:#0d1b2a;color:#e8f2ff}
     <div class="title">中国象棋
       <small>完整棋规 · 分级 AI 搜索 · 浏览器直接对弈</small>
     </div>
+    <div class="onboard-hint" id="onboardHint">入门：先选「难度」和「先后手」，点棋子即可走子；不确定时按 💡 提示。</div>
 
     <div class="control-group" id="sideGroup">
       <div style="display:flex;justify-content:space-between;align-items:center;">
@@ -249,8 +345,10 @@ body.high-contrast #logBox{background:#0d1b2a;color:#e8f2ff}
       </div>
       <div class="tool-row">
         <button class="mini-btn" id="soundToggle">🔊 音效开关</button>
-        <select id="animSel" class="mini-select" title="界面动画速度">
-          <option value="1">标准动画</option>
+        <select id="animSel" class="mini-select" title="界面动画速度" aria-label="动画速度">
+          <option value="slow">慢动画</option>
+          <option value="1" selected>标准动画</option>
+          <option value="fast">快动画</option>
           <option value="0">关闭动画</option>
         </select>
         <select id="handicapSel" style="flex:1;min-width:110px;padding:7px;border:1px solid #cfe0f5;border-radius:10px;font-weight:700;color:#2c5f92;font-family:inherit;background:#fff">
@@ -261,6 +359,17 @@ body.high-contrast #logBox{background:#0d1b2a;color:#e8f2ff}
         </select>
         <input type="file" id="skinUpload" accept="image/*" style="display:none">
         <button class="mini-btn" id="skinBtn" title="上传棋盘背景图">🖼 棋盘皮肤</button>
+      </div>
+      <div class="tool-row">
+        <select id="boardSizeSel" class="mini-select" title="棋盘尺寸档位" aria-label="棋盘尺寸">
+          <option value="m" selected>棋盘：中</option>
+          <option value="s">棋盘：小</option>
+          <option value="l">棋盘：大</option>
+        </select>
+        <select id="fontSizeSel" class="mini-select" title="界面字号档位" aria-label="界面字号">
+          <option value="normal" selected>字号：标准</option>
+          <option value="large">字号：大</option>
+        </select>
       </div>
     </div>
 
@@ -341,8 +450,9 @@ body.high-contrast #logBox{background:#0d1b2a;color:#e8f2ff}
       <div class="fen-wrap" style="margin-top:4px">
         <input id="sbEmail" type="email" placeholder="邮箱" autocomplete="email" style="font-family:inherit">
       </div>
-      <div class="fen-wrap" style="margin-top:4px">
+      <div class="fen-wrap pw-wrap" style="margin-top:4px">
         <input id="sbPw" type="password" placeholder="密码" autocomplete="current-password" style="font-family:inherit">
+        <button type="button" class="pw-eye" id="sbPwEye" title="显示/隐藏密码" aria-label="显示或隐藏密码">👁</button>
       </div>
       <div class="tool-row" style="gap:6px;flex-wrap:wrap;margin-top:4px">
         <button class="mini-btn" id="sbLogin">登录</button>
@@ -459,6 +569,17 @@ body.high-contrast #logBox{background:#0d1b2a;color:#e8f2ff}
       </div>
       <div class="net-note" id="netSpectatorNote">观战模式：只能看棋，不能落子。</div>
       <div class="net-note">进入对局后，悔棋 / 提和 / 认输 / 聊天等操作在右侧房间面板中进行。</div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-mask" id="endModal" role="dialog" aria-modal="true" aria-labelledby="endModalTitle">
+  <div class="modal-card">
+    <h2 id="endModalTitle">对局结束</h2>
+    <p id="endModalDesc"></p>
+    <div class="modal-actions">
+      <button class="net-btn" id="endReplay">📖 复盘</button>
+      <button class="net-btn pri" id="endNew">🔄 再来一局</button>
     </div>
   </div>
 </div>
@@ -3372,6 +3493,7 @@ class BoardRenderer {
     this.boardData = new Array(90).fill(0);
     this.inCheckKingSq = -1;
     this.drag = null; // { sq, x, y }
+    this.hoverSq = -1;
     this.bgImg = null;
     this.fontFamily = 'KaiTi';
     this.lineWidth = 1.2;
@@ -3451,10 +3573,17 @@ class BoardRenderer {
     }
 
     if (this.lastFrom >= 0 && this.lastTo >= 0) {
-      this._hl(this.lastFrom, 'rgba(255,190,0,.38)');
-      this._hl(this.lastTo, 'rgba(255,190,0,.38)');
+      this._hl(this.lastFrom, 'rgba(255,214,90,.30)');
+      this._hl(this.lastTo, 'rgba(245,166,35,.50)');
     }
     if (this.selectedSq >= 0) this._hl(this.selectedSq, 'rgba(90,160,240,.35)');
+
+    // 悬停棋子描边
+    if (this.hoverSq >= 0 && this.boardData[this.hoverSq] !== NO_PIECE) {
+      const h = this.sqToCanvas(this.hoverSq);
+      ctx.beginPath(); ctx.lineWidth = 2.5; ctx.strokeStyle = 'rgba(37,80,130,.7)';
+      ctx.arc(h.x, h.y, PR + 2, 0, Math.PI * 2); ctx.stroke();
+    }
 
     // 选中棋子到各落点的虚线连接
     if (this.selectedSq >= 0) {
@@ -3475,7 +3604,11 @@ class BoardRenderer {
       ctx.arc(w.x, w.y, PR + 7, 0, Math.PI * 2); ctx.stroke();
     }
 
-    for (const t of this.legalTargets) this._dot(t, 'rgba(40,150,80,.55)', true);
+    // 合法落点：空位绿点，可吃目标红圈
+    for (const t of this.legalTargets) {
+      if (this.boardData[t] !== NO_PIECE) this._captureRing(t);
+      else this._dot(t, 'rgba(40,150,80,.55)', true);
+    }
     for (const t of this.evasionTargets) this._dot(t, 'rgba(210,60,60,.55)', false);
 
     // AI 推荐着法（绿色虚线环）
@@ -3491,8 +3624,9 @@ class BoardRenderer {
 
     if (this.inCheckKingSq >= 0) {
       const { x, y } = this.sqToCanvas(this.inCheckKingSq);
+      const pulse = 1 + 0.12 * Math.sin(Date.now() / 180);
       ctx.beginPath(); ctx.lineWidth = 3; ctx.strokeStyle = '#d22';
-      ctx.arc(x, y, PR + 4, 0, Math.PI * 2); ctx.stroke();
+      ctx.arc(x, y, (PR + 4) * pulse, 0, Math.PI * 2); ctx.stroke();
     }
 
     for (let sq = 0; sq < 90; sq++) {
@@ -3521,6 +3655,12 @@ class BoardRenderer {
       ctx.fillStyle = color;
       ctx.arc(x, y, 8, 0, Math.PI * 2); ctx.fill();
     }
+  }
+  _captureRing(sq) {
+    const { x, y } = this.sqToCanvas(sq);
+    const ctx = this.ctx;
+    ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(214,58,58,.9)';
+    ctx.arc(x, y, PR - 3, 0, Math.PI * 2); ctx.stroke();
   }
   _hl(sq, color) {
     const { x, y } = this.sqToCanvas(sq);
@@ -5319,6 +5459,197 @@ var SB = (function () {
     if (info) SB.setAllowSpectators(info.room, allowSpec);
     $('netSpecToggle').textContent = '允许观战：' + (allowSpec ? '开' : '关');
   });
+})();
+</script>
+<script>
+/* ===== UI 增强层：折叠分组 / 终局弹窗 / 复盘滑杆 / 筹码 / 快捷键 / 偏好持久化 ===== */
+(function(){
+  'use strict';
+  const $ = id => document.getElementById(id);
+  const LS = {
+    get(k,d){ try{ const v=localStorage.getItem(k); return v==null?d:v; }catch(e){ return d; } },
+    set(k,v){ try{ localStorage.setItem(k,v); }catch(e){} }
+  };
+
+  /* 1. 分组可折叠 + 状态持久化 + 当前组高亮 */
+  const groups = Array.from(document.querySelectorAll('.control-group'));
+  groups.forEach(g=>{
+    const head = g.querySelector(':scope > div');
+    if(!head) return;
+    head.classList.add('group-head');
+    let chev = head.querySelector('.chev');
+    if(!chev){ chev=document.createElement('span'); chev.className='chev'; chev.textContent='▾'; head.appendChild(chev); }
+    let body = g.querySelector(':scope > .group-body');
+    if(!body){
+      body=document.createElement('div'); body.className='group-body';
+      while(g.children.length>1) body.appendChild(g.children[1]);
+      g.appendChild(body);
+    }
+    const key='xq-collapsed-'+(g.id||'g');
+    const primary=['sideGroup','diffGroup'];
+    let collapsed;
+    const raw=LS.get(key,null);
+    collapsed = raw==null ? !primary.includes(g.id) : raw==='1';
+    if(collapsed) g.classList.add('collapsed');
+    head.addEventListener('click', ()=>{
+      g.classList.toggle('collapsed');
+      LS.set(key, g.classList.contains('collapsed')?'1':'0');
+    });
+    g.addEventListener('click', e=>{
+      if(e.target.closest('button')){
+        groups.forEach(x=>x.classList.remove('active-group'));
+        g.classList.add('active-group');
+      }
+    });
+  });
+
+  /* 2. 难度一句话说明（tooltip） */
+  const diffDesc = { '入门':'随机走子，适合刚上手', '简单':'浅层搜索，偶有失误', '中等':'深度 4，常规水平', '困难':'深度 6，思路稳健', '大师':'深度 8，较强水平', '极强':'深度 10，全力搜算' };
+  document.querySelectorAll('[data-depth]').forEach(b=>{
+    const n=b.dataset.name; if(diffDesc[n]) b.title=diffDesc[n];
+  });
+
+  /* 3. 密码眼睛 + 回车提交 */
+  const pw=$('sbPw'), eye=$('sbPwEye');
+  if(eye&&pw){
+    eye.addEventListener('click',()=>{
+      const show=pw.type==='password';
+      pw.type=show?'text':'password';
+      eye.textContent=show?'🙈':'👁';
+      eye.title=show?'隐藏密码':'显示密码';
+      pw.focus();
+    });
+  }
+  function enterSubmit(inpId, btnId){
+    const inp=$(inpId), b=$(btnId); if(!inp||!b)return;
+    inp.addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); b.click(); }});
+  }
+  enterSubmit('sbEmail','sbLogin'); enterSubmit('sbPw','sbLogin'); enterSubmit('sbPw','sbSignup');
+
+  /* 3b. 输入框错误红框：失焦/输入即清除，提交时按邮箱、密码校验标记 */
+  const emailEl=$('sbEmail'), pwEl=$('sbPw');
+  function markField(el, bad){ if(el) el.classList.toggle('input-err', !!bad); }
+  [emailEl,pwEl].forEach(el=>{ if(el) el.addEventListener('input',()=>markField(el,false)); });
+  function validateCreds(){
+    let ok=true;
+    const e=(emailEl?emailEl.value||'':'').trim(), p=pwEl?pwEl.value||'':'';
+    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)){ markField(emailEl,true); ok=false; }
+    if(p.length<6){ markField(pwEl,true); ok=false; }
+    return ok;
+  }
+  ['sbLogin','sbSignup'].forEach(id=>{ const b=$(id); if(b) b.addEventListener('click', validateCreds); });
+
+  /* 4. 危险操作二次确认（克隆原按钮，确认后再触发原闭包动作） */
+  function confirmWrap(id, msg){
+    const el=$(id); if(!el) return;
+    const clone=el.cloneNode(true);
+    el.parentNode.replaceChild(clone, el);
+    clone.addEventListener('click', ()=>{ if(window.confirm(msg)) el.click(); });
+  }
+  confirmWrap('netResign','确定认输并结束当前对局？');
+  confirmWrap('netLeave','确定离开当前房间？未走完的对局将不计入成绩。');
+
+  /* 5. 终局结果弹窗 */
+  const modal=$('endModal'), mDesc=$('endModalDesc');
+  if(modal){
+    const newBtn=$('endNew'), replayBtn=$('endReplay');
+    if(newBtn) newBtn.addEventListener('click', ()=>{ modal.classList.remove('show'); if(window.XQ) XQ.newGame(); });
+    if(replayBtn) replayBtn.addEventListener('click', ()=>{ modal.classList.remove('show'); if(window.XQ){ XQ.exitReplay(); XQ.refreshBoard(); } });
+    modal.addEventListener('click', e=>{ if(e.target===modal) modal.classList.remove('show'); });
+  }
+  let modalShown='';
+  setInterval(()=>{
+    const st=$('statusBox'); if(!st||!modal) return;
+    const t=(st.textContent||'').trim();
+    if(t.includes('🏁')){ if(modalShown!==t){ modalShown=t; if(mDesc) mDesc.textContent=t; modal.classList.add('show'); } }
+    else modalShown='';
+  },600);
+
+  /* 6. AI 思考 / 等待对手时状态条转圈 */
+  setInterval(()=>{
+    const st=$('statusBox'); if(!st) return;
+    const t=(st.textContent||'');
+    const busy=/思考中|等待对手|AI/.test(t) && !/被将军|轮到你/.test(t);
+    st.classList.toggle('thinking', busy);
+  },500);
+
+  /* 7. 复盘进度条联动 */
+  const slider=$('repSlider');
+  function syncSlider(){
+    if(!slider||!window.XQ) return;
+    const total=XQ.historyMoves.length;
+    slider.max=total;
+    const pos=$('repPos'); const m=pos?(pos.textContent.match(/(\d+)/)):null;
+    slider.value=m?Math.min(+m[1],total):total;
+  }
+  if(slider) slider.addEventListener('input', ()=>{ if(window.XQ) XQ.replayTo(Math.max(0,+slider.value-1)); });
+  setInterval(syncSlider,400);
+
+  /* 8. 被吃棋子筹码（按兵种排列 + 子力价值） */
+  // 类型(pt): 1 车 2 仕/士 3 炮/砲 4 兵/卒 5 马 6 相/象 7 帅/将
+  const VAL=[0,90,20,45,10,40,20,0];
+  const RED=['','车','仕','炮','兵','马','相','帅'];
+  const BLACK=['','车','士','砲','卒','马','象','将'];
+  const INIT=[0,2,2,2,5,2,2,1];
+  function renderChips(){
+    if(!window.XQ||!XQ.engine) return;
+    const b=XQ.engine.board;
+    const on=[[0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0]];
+    for(const pc of b){ if(pc==null||pc<0) continue; on[pc>>3][pc&7]++; }
+    let capBlack=[], capRed=[], vB=0, vR=0;
+    for(let t=1;t<=7;t++){
+      let m=INIT[t]-on[1][t]; for(let i=0;i<m;i++){ capBlack.push(BLACK[t]); vB+=VAL[t]; }
+      m=INIT[t]-on[0][t]; for(let i=0;i<m;i++){ capRed.push(RED[t]); vR+=VAL[t]; }
+    }
+    const box=$('capChips'); if(!box) return;
+    box.innerHTML='🟥 已吃对方：'+(capBlack.join('')||'—')+' <b>'+vB+'</b> 分　｜　⬛ 我方损失：'+(capRed.join('')||'—')+' <b>'+vR+'</b> 分';
+  }
+  setInterval(renderChips,500);
+
+  /* 9. 棋盘尺寸 / 字号 / 动画档位 + 持久化 */
+  const wrapper=document.querySelector('.board-wrapper');
+  const bs=$('boardSizeSel'), fs=$('fontSizeSel'), anim=$('animSel');
+  function applyPrefs(){
+    const s=LS.get('xq-board-size','m'); if(wrapper) wrapper.dataset.size=s; if(bs) bs.value=s;
+    const f=LS.get('xq-font','normal'); document.body.dataset.font=f; if(fs) fs.value=f;
+    const a=LS.get('xq-anim','1'); if(anim) anim.value=a;
+    document.body.classList.remove('anim-slow','anim-fast','no-anim');
+    if(a==='slow') document.body.classList.add('anim-slow');
+    else if(a==='fast') document.body.classList.add('anim-fast');
+    else if(a==='0') document.body.classList.add('no-anim');
+  }
+  applyPrefs();
+  if(bs) bs.addEventListener('change',()=>{ LS.set('xq-board-size',bs.value); if(wrapper) wrapper.dataset.size=bs.value; });
+  if(fs) fs.addEventListener('change',()=>{ LS.set('xq-font',fs.value); document.body.dataset.font=fs.value; });
+  if(anim) anim.addEventListener('change',()=>{ LS.set('xq-anim',anim.value); applyPrefs(); });
+
+  /* 10. 键盘快捷键 U 撤回 / R 新局（←/→ 复盘由引擎自带） */
+  document.addEventListener('keydown',e=>{
+    const tag=(document.activeElement&&document.activeElement.tagName)||'';
+    if(/input|textarea|select/i.test(tag)) return;
+    if(!window.XQ) return;
+    if(e.key==='u'||e.key==='U'){ e.preventDefault(); XQ.undoMove(); }
+    else if(e.key==='r'||e.key==='R'){ e.preventDefault(); XQ.newGame(); }
+  });
+  const tips={ undoBtn:'撤回一手（U）', resetBtn:'新游戏（R）', repPrev:'上一手（←）', repNext:'下一手（→）' };
+  Object.keys(tips).forEach(id=>{ const el=$(id); if(el) el.title=tips[id]; });
+
+  /* 11. 鼠标悬停棋子描边（等待引擎就绪后绑定） */
+  function bindHover(){
+    if(!window.XQ||!XQ.board||!XQ.board.canvas) return;
+    const cv=XQ.board.canvas;
+    cv.addEventListener('mousemove', ev=>{
+      const rect=cv.getBoundingClientRect();
+      const sq=XQ.board.canvasToSq(ev.clientX-rect.left, ev.clientY-rect.top);
+      if(XQ.board.hoverSq!==sq){ XQ.board.hoverSq=sq; XQ.board.draw(); }
+    });
+    cv.addEventListener('mouseleave', ()=>{ if(XQ.board.hoverSq>=0){ XQ.board.hoverSq=-1; XQ.board.draw(); } });
+  }
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded', bindHover); else bindHover();
+
+  /* 12. 登录错误提示加入 aria-live */
+  const sbStatus=$('sbStatus');
+  if(sbStatus){ sbStatus.setAttribute('aria-live','assertive'); sbStatus.setAttribute('role','alert'); }
 })();
 </script>
 <script>
