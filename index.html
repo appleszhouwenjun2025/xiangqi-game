@@ -5530,24 +5530,25 @@ var SB = (function () {
   const emailEl=$('sbEmail'), pwEl=$('sbPw');
   function markField(el, bad){ if(el) el.classList.toggle('input-err', !!bad); }
   [emailEl,pwEl].forEach(el=>{ if(el) el.addEventListener('input',()=>markField(el,false)); });
-  function validateCreds(){
+  function validateCreds(e){
     let ok=true;
-    const e=(emailEl?emailEl.value||'':'').trim(), p=pwEl?pwEl.value||'':'';
-    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)){ markField(emailEl,true); ok=false; }
-    if(p.length<6){ markField(pwEl,true); ok=false; }
+    const em=(emailEl?emailEl.value||'':'').trim(), pw=pwEl?pwEl.value||'':'';
+    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)){ markField(emailEl,true); ok=false; }
+    if(pw.length<6){ markField(pwEl,true); ok=false; }
+    if(!ok && e) e.stopImmediatePropagation();
     return ok;
   }
   ['sbLogin','sbSignup'].forEach(id=>{ const b=$(id); if(b) b.addEventListener('click', validateCreds); });
 
-  /* 4. 危险操作二次确认（克隆原按钮，确认后再触发原闭包动作） */
-  function confirmWrap(id, msg){
+  /* 4. 危险操作二次确认：本监听先于 NET 绑定，取消时拦截后续动作 */
+  function confirmDanger(id, msg){
     const el=$(id); if(!el) return;
-    const clone=el.cloneNode(true);
-    el.parentNode.replaceChild(clone, el);
-    clone.addEventListener('click', ()=>{ if(window.confirm(msg)) el.click(); });
+    el.addEventListener('click', e=>{
+      if(!window.confirm(msg)){ e.stopImmediatePropagation(); e.preventDefault(); }
+    });
   }
-  confirmWrap('netResign','确定认输并结束当前对局？');
-  confirmWrap('netLeave','确定离开当前房间？未走完的对局将不计入成绩。');
+  confirmDanger('netResign','确定认输并结束当前对局？');
+  confirmDanger('netLeave','确定离开当前房间？未走完的对局将不计入成绩。');
 
   /* 5. 终局结果弹窗 */
   const modal=$('endModal'), mDesc=$('endModalDesc');
