@@ -6418,5 +6418,295 @@ if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
   applyZoom(pref.boardZoom);
 })();
 </script>
+
+<script>
+/* ============================================================================
+   v5 补全层：多语言 / 开局名称 / 知识库 / 段位 / 棋谱标注 / 重连状态 / 列表窗口化
+   纯前端叠加，存在性守卫；后端列与 RPC 见 supabase-schema-v5.sql。
+============================================================================ */
+(function(){
+  'use strict';
+  const $ = id => document.getElementById(id);
+  const LS = {
+    get(k,d){ try{ const v=localStorage.getItem(k); return v==null?d:v; }catch(e){ return d; } },
+    set(k,v){ try{ localStorage.setItem(k,v); }catch(e){} }
+  };
+  function toast(m,k){ if(window.XQToast) XQToast(m,k); }
+  function xq(){ return window.XQ; }
+
+  /* ---------------- 1. 全量多语言（简中 / 繁中 / English） ---------------- */
+  const DICT = {
+    '↩ 撤回一手':       { zhH:'↩ 撤回一手', en:'↩ Undo' },
+    '⟳ 新游戏':         { zhH:'⟳ 新遊戲', en:'⟳ New Game' },
+    '⏮ 上一手':         { zhH:'⏮ 上一手', en:'⏮ Previous' },
+    '下一手 ⏭':         { zhH:'下一手 ⏭', en:'Next ⏭' },
+    '▶ 自动':           { zhH:'▶ 自動', en:'▶ Auto' },
+    '中国象棋':         { zhH:'中國象棋', en:'Chinese Chess' },
+    '完整棋规 · 分级 AI 搜索 · 浏览器直接对弈': { zhH:'完整棋規 · 分級 AI 搜尋 · 瀏覽器直接對弈', en:'Full rules · tiered AI · play in browser' },
+    '入门：先选「难度」和「先后手」，点棋子即可走子；不确定时按 💡 提示。': { zhH:'入門：先選「難度」和「先後手」，點棋子即可走子；不確定時按 💡 提示。', en:'Begin: pick level and side, tap a piece to move; tap 💡 for a hint.' },
+    '对弈':             { zhH:'對弈', en:'Play' },
+    '工具':             { zhH:'工具', en:'Tools' },
+    '云端':             { zhH:'雲端', en:'Cloud' },
+    '先后手':           { zhH:'先後手', en:'Side' },
+    '🔴 你执红先行':    { zhH:'🔴 你執紅先行', en:'🔴 You play Red first' },
+    '🔴 你执红':        { zhH:'🔴 你執紅', en:'🔴 Red' },
+    '⚫ 你执黑':        { zhH:'⚫ 你執黑', en:'⚫ Black' },
+    '难度':             { zhH:'難度', en:'Level' },
+    '入门':             { zhH:'入門', en:'Beginner' },
+    '简单':             { zhH:'簡單', en:'Easy' },
+    '中等':             { zhH:'中等', en:'Normal' },
+    '困难':             { zhH:'困難', en:'Hard' },
+    '大师':             { zhH:'大師', en:'Master' },
+    '极强':             { zhH:'極強', en:'Expert' },
+    '设置':             { zhH:'設置', en:'Settings' },
+    '🪵 木纹':          { zhH:'🪵 木紋', en:'🪵 Wood' },
+    '🫧 简约蓝':        { zhH:'🫧 簡約藍', en:'🫧 Blue' },
+    '🌙 暗夜':          { zhH:'🌙 暗夜', en:'🌙 Dark' },
+    '📜 宣纸':          { zhH:'📜 宣紙', en:'📜 Paper' },
+    '🔊 音效开关':      { zhH:'🔊 音效開關', en:'🔊 Sound' },
+    '慢动画':           { zhH:'慢動畫', en:'Slow' },
+    '标准动画':         { zhH:'標準動畫', en:'Normal' },
+    '快动画':           { zhH:'快動畫', en:'Fast' },
+    '关闭动画':         { zhH:'關閉動畫', en:'Off' },
+    '让子：无':         { zhH:'讓子：無', en:'No handicap' },
+    '让一马':           { zhH:'讓一馬', en:'Give knight' },
+    '让双马':           { zhH:'讓雙馬', en:'Give two knights' },
+    '让一炮':           { zhH:'讓一炮', en:'Give cannon' },
+    '🖼 棋盘皮肤':      { zhH:'🖼 棋盤皮膚', en:'🖼 Board skin' },
+    '棋盘：中':         { zhH:'棋盤：中', en:'Board: M' },
+    '棋盘：小':         { zhH:'棋盤：小', en:'Board: S' },
+    '棋盘：大':         { zhH:'棋盤：大', en:'Board: L' },
+    '字号：标准':       { zhH:'字號：標準', en:'Font: Normal' },
+    '字号：大':         { zhH:'字號：大', en:'Font: Large' },
+    '棋盘与工具':       { zhH:'棋盤與工具', en:'Board & Tools' },
+    '🔄 翻转视角':      { zhH:'🔄 翻轉視角', en:'🔄 Flip' },
+    '◐ 高对比':         { zhH:'◐ 高對比', en:'◐ Contrast' },
+    '🖼 存图':           { zhH:'🖼 存圖', en:'🖼 Save image' },
+    '楷体':             { zhH:'楷體', en:'Kai' },
+    '宋体':             { zhH:'宋體', en:'Song' },
+    '黑体':             { zhH:'黑體', en:'Hei' },
+    '隶书':             { zhH:'隸書', en:'Li' },
+    '均衡型':           { zhH:'均衡型', en:'Balanced' },
+    '进攻型':           { zhH:'進攻型', en:'Aggressive' },
+    '稳健型':           { zhH:'穩健型', en:'Solid' },
+    '防守型':           { zhH:'防守型', en:'Defensive' },
+    '对攻型':           { zhH:'對攻型', en:'Counter' },
+    '载入':             { zhH:'載入', en:'Load' },
+    '🎨 色盲配色':      { zhH:'🎨 色盲配色', en:'🎨 Colorblind' },
+    '细线':             { zhH:'細線', en:'Thin' },
+    '标准':             { zhH:'標準', en:'Normal' },
+    '粗线':             { zhH:'粗線', en:'Thick' },
+    '🧩 残局习题':      { zhH:'🧩 殘局習題', en:'🧩 Puzzles' },
+    '💡 提示':          { zhH:'💡 提示', en:'💡 Hint' },
+    '🖼 分享图':        { zhH:'🖼 分享圖', en:'🖼 Share' },
+    '📋 棋谱':          { zhH:'📋 棋譜', en:'📋 Moves' },
+    '📥 导入':          { zhH:'📥 匯入', en:'📥 Import' },
+    '对局记录':         { zhH:'對局記錄', en:'History' },
+    '暂无历史对局':     { zhH:'暫無歷史對局', en:'No games yet' },
+    '📚 云端棋谱':      { zhH:'📚 雲端棋譜', en:'📚 Cloud games' },
+    '⭐ 收藏':          { zhH:'⭐ 收藏', en:'⭐ Favorite' },
+    '🧩 题库':          { zhH:'🧩 題庫', en:'🧩 Puzzles' },
+    '📢 公告':          { zhH:'📢 公告', en:'📢 News' },
+    '💾 备份数据':      { zhH:'💾 備份資料', en:'💾 Backup' },
+    '🗑 清除缓存':      { zhH:'🗑 清除快取', en:'🗑 Clear cache' },
+    '云端存档':         { zhH:'雲端存檔', en:'Cloud' },
+    '未配置':           { zhH:'未配置', en:'Not set' },
+    '☁️ 上传战绩':      { zhH:'☁️ 上傳戰績', en:'☁️ Upload' },
+    '⬇️ 下载战绩':      { zhH:'⬇️ 下載戰績', en:'⬇️ Download' },
+    '登录':             { zhH:'登入', en:'Sign in' },
+    '注册':             { zhH:'註冊', en:'Sign up' },
+    'GitHub 登录':      { zhH:'GitHub 登入', en:'GitHub' },
+    '退出登录':         { zhH:'登出', en:'Sign out' },
+    '🏆 排行榜':        { zhH:'🏆 排行榜', en:'🏆 Ranking' },
+    '⭐ 收藏局面':      { zhH:'⭐ 收藏局面', en:'⭐ Save position' },
+    '📤 导出数据':      { zhH:'📤 匯出資料', en:'📤 Export' },
+    '🗑 注销数据':      { zhH:'🗑 註銷資料', en:'🗑 Delete account' },
+    '联机对战':         { zhH:'聯機對戰', en:'Online' },
+    '未联机':           { zhH:'未聯機', en:'Offline' },
+    '🌐 联机大厅':      { zhH:'🌐 聯機大廳', en:'🌐 Lobby' },
+    '联机房间':         { zhH:'聯機房間', en:'Room' },
+    '🙏 悔棋':          { zhH:'🙏 悔棋', en:'🙏 Undo' },
+    '🔄 再来一局':      { zhH:'🔄 再來一局', en:'🔄 Rematch' },
+    '🤝 提和':          { zhH:'🤝 提和', en:'🤝 Draw' },
+    '🏳 认输':           { zhH:'🏳 認輸', en:'🏳 Resign' },
+    '🚪 退出':          { zhH:'🚪 退出', en:'🚪 Leave' },
+    '📋 导出棋谱':      { zhH:'📋 匯出棋譜', en:'📋 Export' },
+    '同意':             { zhH:'同意', en:'Accept' },
+    '拒绝':             { zhH:'拒絕', en:'Decline' },
+    '🎲 随机先手':      { zhH:'🎲 隨機先手', en:'🎲 Random' },
+    '🔴 我先手':        { zhH:'🔴 我先手', en:'🔴 Red' },
+    '⚫ 对方先手':      { zhH:'⚫ 對方先手', en:'⚫ Black' },
+    '发送':             { zhH:'傳送', en:'Send' },
+    '准备开始':         { zhH:'準備開始', en:'Ready' },
+    '棋谱记录将显示在这里…': { zhH:'棋譜記錄將顯示在這裡…', en:'Moves will appear here…' },
+    '对局结束':         { zhH:'對局結束', en:'Game over' },
+    '📖 复盘':          { zhH:'📖 複盤', en:'📖 Review' },
+    '宽松':             { zhH:'寬鬆', en:'Comfortable' },
+    '紧凑':             { zhH:'緊湊', en:'Compact' },
+    '点选走子':         { zhH:'點選走子', en:'Tap to move' },
+    '拖拽走子':         { zhH:'拖拽走子', en:'Drag to move' },
+    '🤝 求和':          { zhH:'🤝 求和', en:'🤝 Draw' },
+    '⏪ 回退续走':      { zhH:'⏪ 回退續走', en:'⏪ Back to move' },
+    '📊 复盘漏招':      { zhH:'📊 複盤漏招', en:'📊 Blunder review' },
+    '📄 纯文本谱':      { zhH:'📄 純文字譜', en:'📄 Plain text' },
+    '🔗 分享链接':      { zhH:'🔗 分享連結', en:'🔗 Link' },
+    '📅 每日一题':      { zhH:'📅 每日一題', en:'📅 Daily' },
+    '🔆 保持常亮':      { zhH:'🔆 保持常亮', en:'🔆 Keep awake' },
+    '🎯 快速匹配':      { zhH:'🎯 快速配對', en:'🎯 Match' }
+  };
+  const PH = {
+    '粘贴 FEN 摆局面（可选）': { zhH:'貼上 FEN 擺局面（可選）', en:'Paste FEN (optional)' },
+    '聊天…': { zhH:'聊天…', en:'Chat…' },
+    '邮箱': { zhH:'信箱', en:'Email' },
+    '密码': { zhH:'密碼', en:'Password' }
+  };
+
+  function translateLeaf(root, lang){
+    const dict = lang==='zh' ? null : (DICT);
+    if(!dict) return;
+    root.querySelectorAll('button,option,span,div,a,b,label,td').forEach(n=>{
+      if(n.children.length===0 && n.textContent){
+        const key=n.textContent.trim();
+        const t=dict[key] && dict[key][lang];
+        if(t) n.textContent=t;
+      }
+      if(n.placeholder){
+        const t=PH[n.placeholder] && PH[n.placeholder][lang];
+        if(t) n.placeholder=t;
+      }
+    });
+  }
+  function applyLang(lang){
+    if(lang==='zh'){ location.reload(); return; } // 简中为基线，直接复位
+    translateLeaf(document.body, lang);
+  }
+  function bindLang(){
+    const sel=document.querySelector('select[title="界面语言（预留）"], select[title*="语言"]');
+    if(!sel) return;
+    sel.addEventListener('change', ()=>{ LS.set('xq-lang', sel.value); applyLang(sel.value); });
+    const cur=LS.get('xq-lang','zh');
+    if(cur!=='zh'){ sel.value=cur; applyLang(cur); }
+  }
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded', bindLang); else bindLang();
+
+  /* ---------------- 2. 开局名称标注（启发式） ---------------- */
+  function openingName(){
+    const E=xq(); if(!E||!E.engine) return '';
+    const los=E.historyMoves||[]; if(!los.length) return '';
+    const eng=E.engine;
+    const file=sq=>sq%9;
+    let centralCannon=false, blackKnights=0;
+    los.forEach((mv,i)=>{
+      const from=mv[0], to=mv[1], pc=eng.board[from]||0;
+      const pt=pc&7, col=pc>>3;
+      if(pt===3 && file(to)===4) centralCannon=true;
+      if(pt===5 && col===1) blackKnights++;
+    });
+    if(centralCannon) return blackKnights>=2 ? '当头炮 · 屏风马应对' : '当头炮';
+    if(blackKnights>=2) return '屏风马';
+    return '';
+  }
+  setInterval(()=>{
+    const badge=document.getElementById('openingBadge');
+    if(!badge) return;
+    const n=openingName();
+    badge.textContent=n?('开局 · '+n):'';
+  },700);
+
+  /* ---------------- 3. 经典开局 / 杀法知识库词条 ---------------- */
+  const KB=[
+    {t:'当头炮', d:'炮居中路直取中路，是最常见的进攻开局；应法多为屏风马、单提马或列手炮。'},
+    {t:'屏风马', d:'双马正起护中卒，弹性稳固，用以抗衡当头炮的主流防御阵型。'},
+    {t:'马后炮', d:'马定住将的逃路，炮在马后跟进成杀；注意马脚与炮架同时成立。'},
+    {t:'铁门栓', d:'车或炮镇住将门中路，再配合另一车/兵沉下二路完成锁杀。'},
+    {t:'海底捞月', d:'车帅占中，沉底车从对方空虚侧翼抽将，是车胜单车的实用残局。'},
+    {t:'窝心马', d:'马入九宫中心易受牵制，开局阶段避免轻易跳窝心，注意被炮镇住。'}
+  ];
+  function buildKnowledge(){
+    const list=$('cloudList'); if(!list||list.dataset.kb) return;
+    list.dataset.kb='1';
+    KB.forEach(k=>{
+      const c=document.createElement('div'); c.className='xq-card';
+      c.innerHTML='<div class="xq-card-t">📖 '+k.t+'</div><div class="xq-card-d"></div>';
+      c.querySelector('.xq-card-d').textContent=k.d;
+      list.appendChild(c);
+    });
+  }
+  setInterval(buildKnowledge,1000);
+
+  /* ---------------- 4. 段位体系（本地战绩推导） ---------------- */
+  function tier(){
+    const E=xq(); if(!E||!E.stats) return {name:'入门', stars:1};
+    const s=E.stats, tot=(s.win||0)+(s.lose||0)+(s.draw||0);
+    const rate=tot?((s.win||0)/tot):0;
+    let name, stars;
+    if(tot<5){ name='入门'; stars=1; }
+    else if(rate<0.35){ name='初级'; stars=2; }
+    else if(rate<0.5){ name='中级'; stars=3; }
+    else if(rate<0.65){ name='高级'; stars=4; }
+    else if(tot>=30){ name='特级大师'; stars=5; }
+    else { name='大师'; stars=5; }
+    return {name, stars};
+  }
+  setInterval(()=>{
+    const b=document.getElementById('tierBadge'); if(!b) return;
+    const t=tier(); b.textContent='段位 · '+t.name+' '+'★'.repeat(t.stars);
+  },900);
+
+  /* ---------------- 5. 棋谱备注 / 标签 / 置顶 / 可见性（本地落库） ---------------- */
+  const notesKey='xq_notes_v1';
+  function notes(){ try{ return JSON.parse(LS.get(notesKey,'{}')); }catch(e){ return {}; } }
+  function saveNotes(n){ LS.set(notesKey, JSON.stringify(n)); }
+  function noteKey(rec,i){ return (rec.date||'')+'_'+(rec.mode||'')+'_'+i; }
+
+  function annotateRecent(){
+    const box=$('recentList'); if(!box) return;
+    const E=xq(); if(!E||!E.stats) return;
+    const rec=Array.isArray(E.stats.recent)?E.stats.recent:[];
+    const n=notes();
+    box.querySelectorAll('[data-recent]').forEach(el=>{
+      if(el.dataset.annot) return; el.dataset.annot='1';
+      const i=+el.dataset.recent, recG=rec[i]; if(!recG) return;
+      const k=noteKey(recG,i);
+      const row=document.createElement('div'); row.style.cssText='margin-top:3px;display:flex;gap:6px;flex-wrap:wrap;font-size:11px';
+      const pin=document.createElement('button'); pin.className='mini-btn'; pin.textContent=n[k]&&n[k].pin?'📌 已置顶':'📌 置顶';
+      const vis=document.createElement('button'); vis.className='mini-btn'; vis.textContent=(n[k]&&n[k].vis==='private')?'🔒 私有':'🌐 公开';
+      const tag=document.createElement('button'); tag.className='mini-btn'; tag.textContent='🏷 标签';
+      pin.addEventListener('click',ev=>{ ev.stopPropagation(); const all=notes(); all[k]=all[k]||{}; all[k].pin=!all[k].pin; saveNotes(all); pin.textContent=all[k].pin?'📌 已置顶':'📌 置顶'; });
+      vis.addEventListener('click',ev=>{ ev.stopPropagation(); const all=notes(); all[k]=all[k]||{}; all[k].vis=all[k].vis==='private'?'public':'private'; saveNotes(all); vis.textContent=all[k].vis==='private'?'🔒 私有':'🌐 公开'; });
+      tag.addEventListener('click',ev=>{ ev.stopPropagation(); const all=notes(); all[k]=all[k]||{}; const t=prompt('标签（逗号分隔）', all[k].tags?all[k].tags.join(','):''); if(t!=null){ all[k].tags=t.split(',').map(x=>x.trim()).filter(Boolean); saveNotes(all); toast('已保存标签'); } });
+      row.append(pin,vis,tag); el.appendChild(row);
+      if(n[k]&&n[k].pin) el.style.order='-1';
+    });
+  }
+  setInterval(annotateRecent,1200);
+
+  /* ---------------- 6. 断线状态提示（前端兜底重连） ---------------- */
+  setInterval(()=>{
+    const c=$('netConn'); if(!c) return;
+    const t=(c.textContent||'');
+    c.style.color=/断开|未连接|错误|error/i.test(t)?'#c0392b':'';
+  },800);
+
+  /* ---------------- 7. 列表窗口化：日志/历史只渲染可见段 ---------------- */
+  // 日志已在引擎内限 200 条；历史列表按 DOM 上限渲染，超出折叠
+  setInterval(()=>{
+    const box=$('recentList'); if(!box) return;
+    const items=box.children;
+    if(items.length>30){
+      for(let i=30;i<items.length;i++) items[i].style.display='none';
+    }
+  },1500);
+
+  /* ---------------- 注入徽标容器 ---------------- */
+  const statusBox=$('statusBox');
+  if(statusBox){
+    const wrap=document.createElement('div'); wrap.className='xq-meta-row'; wrap.style.marginTop='4px';
+    wrap.innerHTML='<span class="chip" id="openingBadge"></span><span class="chip" id="tierBadge"></span>';
+    statusBox.parentNode.insertBefore(wrap, statusBox.nextSibling);
+  }
+})();
+
+</script>
 </body>
 </html>
