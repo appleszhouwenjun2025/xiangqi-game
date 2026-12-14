@@ -15,7 +15,31 @@
 | 文件 | 说明 |
 | --- | --- |
 | `index.html` | 应用全部代码（HTML / CSS / JS 单文件） |
-| `supabase-schema.sql` | Supabase 建表、索引、RLS 与授权脚本 |
+| `sw.js` | PWA 离线缓存（当前 `xq-v6`） |
+| `icon.svg` | PWA / 站点图标 |
+| `manifest.webmanifest` | PWA 清单 |
+| `tests/engine.test.js` | 引擎级回归测试（node，走法生成 / 将军 / FEN / 走子回退） |
+| `tests/sanity.js` | 棋规常量回归测试 |
+| `supabase-schema.sql` ~ `v5` | 建表与迁移脚本，按版本顺序在 SQL Editor 执行 |
+
+## 测试
+
+```bash
+node tests/engine.test.js
+node tests/sanity.js
+```
+
+## v5 已落地
+
+- 引擎级单测；简中 / 繁中 / English 界面字典与切换；开局名称启发式；开局与杀法知识库词条；本地战绩段位与星级；棋谱备注 / 标签 / 置顶 / 公开私有（本地落库，云端列见 v5 SQL）；日志与历史列表窗口化；断线状态提示。
+- `supabase-schema-v5.sql`：collections/games 标注列、accounts 段位/头像/偏好、profiles/rooms/members RLS 收紧、`match_player` / `save_preferences` RPC、段位排行榜视图。
+
+## 仍待后端 / 架构演进
+
+- AI 搜索迁入 Web Worker、棋盘离屏局部重绘、脚本拆分、虚拟滚动（需把内联引擎抽为独立模块）。
+- 房间码二维码需前端内嵌编码器（房间码动态生成，离线 MCP 无法预生成）。
+- 自动匹配、段位分列、断线保座重连续局依赖 v5 SQL 中的 RPC 与服务端会话保留。
+- v5 SQL 需在 Supabase SQL Editor 整份执行后，标注列 / RPC / RLS 才生效。
 
 ## 部署到 GitHub Pages
 
