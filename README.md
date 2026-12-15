@@ -34,11 +34,15 @@ node tests/sanity.js
 - 引擎级单测；简中 / 繁中 / English 界面字典与切换；开局名称启发式；开局与杀法知识库词条；本地战绩段位与星级；棋谱备注 / 标签 / 置顶 / 公开私有（本地落库，云端列见 v5 SQL）；日志与历史列表窗口化；断线状态提示。
 - `supabase-schema-v5.sql`：collections/games 标注列、accounts 段位/头像/偏好、profiles/rooms/members RLS 收紧、`match_player` / `save_preferences` RPC、段位排行榜视图。
 
+## v6 已落地
+
+- 房间码内嵌二维码（MIT 编码器离线可用）；刷新后按本地暂存自动回到原房间；历史列表窗口化（先 12 条，展开全部）。
+- AI 深度搜索迁入 Web Worker，超时 / 异常自动回退主线程；快速匹配优先调用 `match_player` RPC，无后端时回退大厅挑房。
+
 ## 仍待后端 / 架构演进
 
-- AI 搜索迁入 Web Worker、棋盘离屏局部重绘、脚本拆分、虚拟滚动（需把内联引擎抽为独立模块）。
-- 房间码二维码需前端内嵌编码器（房间码动态生成，离线 MCP 无法预生成）。
-- 自动匹配、段位分列、断线保座重连续局依赖 v5 SQL 中的 RPC 与服务端会话保留。
+- 棋盘离屏局部重绘、非首屏脚本拆分、列表真虚拟滚动（需把内联引擎抽为独立模块）。
+- 自动匹配段位分列、断线保座重连续局的服务端会话保留，仍依赖 v5 SQL 与后端实现。
 - v5 SQL 需在 Supabase SQL Editor 整份执行后，标注列 / RPC / RLS 才生效。
 
 ## 部署到 GitHub Pages
