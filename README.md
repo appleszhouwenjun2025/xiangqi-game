@@ -15,7 +15,7 @@
 | 文件 | 说明 |
 | --- | --- |
 | `index.html` | 应用全部代码（HTML / CSS / JS 单文件） |
-| `sw.js` | PWA 离线缓存（当前 `xq-v6`） |
+| `sw.js` | PWA 离线缓存（当前 `xq-v8`） |
 | `icon.svg` | PWA / 站点图标 |
 | `manifest.webmanifest` | PWA 清单 |
 | `tests/engine.test.js` | 引擎级回归测试（node，走法生成 / 将军 / FEN / 走子回退） |
