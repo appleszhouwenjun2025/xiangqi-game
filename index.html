@@ -3657,6 +3657,65 @@ class BoardRenderer {
     this.lineWidth = 1.2;
     this.colorblind = false;
     this.winnerSq = -1;
+    this._staticCv = null;   // 静态层离屏缓存（网格 / 河界 / 边线标注）
+    this._staticSig = '';
+  }
+  _renderStatic(sctx) {
+    const T = this.theme, w = this.canvas.width, h = this.canvas.height;
+    sctx.fillStyle = T.bg;
+    sctx.fillRect(0, 0, w, h);
+    if (this.bgImg && this.bgImg.complete) sctx.drawImage(this.bgImg, 0, 0, w, h);
+
+    sctx.strokeStyle = T.line; sctx.lineWidth = this.lineWidth;
+    for (let r = 0; r < ROWS; r++) {
+      const y = PAD + r * CELL;
+      sctx.beginPath(); sctx.moveTo(PAD, y); sctx.lineTo(PAD + 8 * CELL, y); sctx.stroke();
+    }
+    for (let c = 0; c < COLS; c++) {
+      const x = PAD + c * CELL;
+      sctx.beginPath();
+      if (c === 0 || c === 8) { sctx.moveTo(x, PAD); sctx.lineTo(x, PAD + 9 * CELL); }
+      else {
+        sctx.moveTo(x, PAD); sctx.lineTo(x, PAD + 4 * CELL);
+        sctx.moveTo(x, PAD + 5 * CELL); sctx.lineTo(x, PAD + 9 * CELL);
+      }
+      sctx.stroke();
+    }
+    sctx.lineWidth = 2.4; sctx.strokeRect(PAD - 8, PAD - 8, 16 + 8 * CELL, 16 + 9 * CELL);
+    sctx.lineWidth = 1.2;
+
+    for (const p of [{ a: 0, b: 2 }, { a: 7, b: 9 }]) {
+      const tl = 3 + p.a * 9, tr = 5 + p.a * 9, bl = 3 + p.b * 9, br = 5 + p.b * 9;
+      const c1 = this.sqToCanvas(tl), c2 = this.sqToCanvas(br);
+      const c3 = this.sqToCanvas(tr), c4 = this.sqToCanvas(bl);
+      sctx.beginPath(); sctx.moveTo(c1.x, c1.y); sctx.lineTo(c2.x, c2.y); sctx.stroke();
+      sctx.beginPath(); sctx.moveTo(c3.x, c3.y); sctx.lineTo(c4.x, c4.y); sctx.stroke();
+    }
+
+    const yRiver = PAD + 4.5 * CELL;
+    sctx.font = '20px "KaiTi", "STKaiti", serif';
+    sctx.fillStyle = T.label; sctx.textAlign = 'center'; sctx.textBaseline = 'middle';
+    sctx.fillText('楚 河', PAD + 2 * CELL, yRiver);
+    sctx.fillText('汉 界', PAD + 6 * CELL, yRiver);
+
+    sctx.font = '11px sans-serif';
+    const redNums = ['九','八','七','六','五','四','三','二','一'];
+    for (let c = 0; c < COLS; c++) {
+      const x = PAD + c * CELL;
+      sctx.fillStyle = T.label;
+      sctx.fillText(String(c + 1), x, PAD + 9 * CELL + 16);
+      sctx.fillText(redNums[c], x, PAD - 16);
+    }
+  }
+  ensureStatic() {
+    const sig = [this.theme.bg, this.theme.line, this.theme.label, this.flipped ? 1 : 0,
+      this.bgImg && this.bgImg.complete ? 1 : 0, this.lineWidth].join('|');
+    if (this._staticCv && this._staticSig === sig) return;
+    if (!this._staticCv) this._staticCv = document.createElement('canvas');
+    this._staticCv.width = this.canvas.width;
+    this._staticCv.height = this.canvas.height;
+    this._renderStatic(this._staticCv.getContext('2d'));
+    this._staticSig = sig;
   }
   setTheme(name) { this.theme = THEMES[name] || THEMES.wood; this.draw(); }
   setBackground(url) {
@@ -3682,53 +3741,9 @@ class BoardRenderer {
     return bestSq;
   }
   draw() {
-    const ctx = this.ctx, w = this.canvas.width, h = this.canvas.height;
-    const T = this.theme;
-    ctx.fillStyle = T.bg;
-    ctx.fillRect(0, 0, w, h);
-    if (this.bgImg && this.bgImg.complete) ctx.drawImage(this.bgImg, 0, 0, w, h);
-
-    ctx.strokeStyle = T.line; ctx.lineWidth = this.lineWidth;
-    for (let r = 0; r < ROWS; r++) {
-      const y = PAD + r * CELL;
-      ctx.beginPath(); ctx.moveTo(PAD, y); ctx.lineTo(PAD + 8 * CELL, y); ctx.stroke();
-    }
-    for (let c = 0; c < COLS; c++) {
-      const x = PAD + c * CELL;
-      ctx.beginPath();
-      if (c === 0 || c === 8) { ctx.moveTo(x, PAD); ctx.lineTo(x, PAD + 9 * CELL); }
-      else {
-        ctx.moveTo(x, PAD); ctx.lineTo(x, PAD + 4 * CELL);
-        ctx.moveTo(x, PAD + 5 * CELL); ctx.lineTo(x, PAD + 9 * CELL);
-      }
-      ctx.stroke();
-    }
-    ctx.lineWidth = 2.4; ctx.strokeRect(PAD - 8, PAD - 8, 16 + 8 * CELL, 16 + 9 * CELL);
-    ctx.lineWidth = 1.2;
-
-    for (const p of [{ a: 0, b: 2 }, { a: 7, b: 9 }]) {
-      const tl = 3 + p.a * 9, tr = 5 + p.a * 9, bl = 3 + p.b * 9, br = 5 + p.b * 9;
-      const c1 = this.sqToCanvas(tl), c2 = this.sqToCanvas(br);
-      const c3 = this.sqToCanvas(tr), c4 = this.sqToCanvas(bl);
-      ctx.beginPath(); ctx.moveTo(c1.x, c1.y); ctx.lineTo(c2.x, c2.y); ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(c3.x, c3.y); ctx.lineTo(c4.x, c4.y); ctx.stroke();
-    }
-
-    const yRiver = PAD + 4.5 * CELL;
-    ctx.font = '20px "KaiTi", "STKaiti", serif';
-    ctx.fillStyle = T.label; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillText('楚 河', PAD + 2 * CELL, yRiver);
-    ctx.fillText('汉 界', PAD + 6 * CELL, yRiver);
-
-    // 边线路数标注
-    ctx.font = '11px sans-serif';
-    const redNums = ['九','八','七','六','五','四','三','二','一'];
-    for (let c = 0; c < COLS; c++) {
-      const x = PAD + c * CELL;
-      ctx.fillStyle = T.label;
-      ctx.fillText(String(c + 1), x, PAD + 9 * CELL + 16);       // 黑方路数（底部）
-      ctx.fillText(redNums[c], x, PAD - 16);                     // 红方路数（顶部）
-    }
+    const ctx = this.ctx;
+    this.ensureStatic();
+    ctx.drawImage(this._staticCv, 0, 0, this.canvas.width, this.canvas.height);
 
     if (this.lastFrom >= 0 && this.lastTo >= 0) {
       this._hl(this.lastFrom, 'rgba(255,214,90,.30)');
