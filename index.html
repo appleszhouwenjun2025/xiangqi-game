@@ -3657,6 +3657,7 @@ class BoardRenderer {
     this.lineWidth = 1.2;
     this.colorblind = false;
     this.winnerSq = -1;
+    this.cursorSq = -1;     // 键盘光标位置
     this._staticCv = null;   // 静态层离屏缓存（网格 / 河界 / 边线标注）
     this._staticSig = '';
   }
@@ -3756,6 +3757,15 @@ class BoardRenderer {
       const h = this.sqToCanvas(this.hoverSq);
       ctx.beginPath(); ctx.lineWidth = 2.5; ctx.strokeStyle = 'rgba(37,80,130,.7)';
       ctx.arc(h.x, h.y, PR + 2, 0, Math.PI * 2); ctx.stroke();
+    }
+
+    // 键盘光标（虚线环，空格子也可见）
+    if (this.cursorSq >= 0) {
+      const c = this.sqToCanvas(this.cursorSq);
+      ctx.beginPath(); ctx.lineWidth = 1.5; ctx.setLineDash([3, 3]);
+      ctx.strokeStyle = 'rgba(40,90,140,.55)';
+      ctx.arc(c.x, c.y, PR + 3, 0, Math.PI * 2); ctx.stroke();
+      ctx.setLineDash([]);
     }
 
     // 选中棋子到各落点的虚线连接
@@ -4399,6 +4409,8 @@ function selectPiece(sq) {
   const targets = JSON.parse(engine.getLegalMovesFrom(sq));
   board.setSelected(sq, targets);
   interactionState = STATE_SELECTED;
+  const eats = targets.filter(t => engine.board[t] !== NO_PIECE).length;
+  setStatus(`可走 ${targets.length} 步${eats ? ` · 可吃 ${eats}` : ''}`);
 }
 
 // 非法走子的中文原因（最佳努力判断，兜底为通用提示）
@@ -6387,7 +6399,7 @@ if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
     else if(e.key==='ArrowDown') kbSq=Math.min(80,kbSq+9);
     else if(e.key==='ArrowLeft') kbSq=Math.max(0,kbSq-1);
     else if(e.key==='ArrowRight') kbSq=Math.min(80,kbSq+1);
-    else if(e.key==='Escape'){ E.board.clearSelection(); kbSq=-1; return; }
+    else if(e.key==='Escape'){ E.board.clearSelection(); E.board.cursorSq=-1; kbSq=-1; E.board.draw(); return; }
     else if(e.key==='Enter'){
       const rect=cv.getBoundingClientRect();
       const pt=E.board.sqToCanvas?E.board.sqToCanvas(kbSq):null;
@@ -6404,8 +6416,14 @@ if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
       if(pt) cv.dispatchEvent(new MouseEvent('click',{clientX:rect.left+pt.x,clientY:rect.top+pt.y,bubbles:true}));
     } else {
       const pc=E.engine.board[kbSq];
-      if(pc) E.board.setSelected(kbSq, legal);
+      if(pc){
+        const legal=JSON.parse(E.engine.getLegalMovesFrom(kbSq));
+        E.board.setSelected(kbSq, legal);
+        const eats=legal.filter(t=>E.engine.board[t]!==0).length;
+        if(E.setStatus) E.setStatus(`可走 ${legal.length} 步${eats ? ` · 可吃 ${eats}` : ''}`);
+      }
     }
+    E.board.cursorSq=kbSq; E.board.draw();
     cv.focus&&cv.focus();
   });
 
