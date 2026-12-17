@@ -20,7 +20,7 @@
 | `manifest.webmanifest` | PWA 清单 |
 | `tests/engine.test.js` | 引擎级回归测试（node，走法生成 / 将军 / FEN / 走子回退） |
 | `tests/sanity.js` | 棋规常量回归测试 |
-| `supabase-schema.sql` ~ `v5` | 建表与迁移脚本，按版本顺序在 SQL Editor 执行 |
+| `supabase-schema.sql` ~ `v6` | 建表与迁移脚本，按版本顺序在 SQL Editor 执行 |
 
 ## 测试
 
@@ -47,10 +47,15 @@ node tests/sanity.js
 
 - 棋盘完整键盘可达：方向键选格（虚线光标）、回车确认走子、Esc 取消；选中后状态行显示合法着法总数与可吃子数。
 
+## v9 已落地
+
+- 动态瞬态文案（toast / 状态行 / 日志）接入统一翻译入口，补全繁中 / English 案；云端对局、收藏、题库长列表分批渲染（每批 30 条，"加载更多" 追加），控制 DOM 规模。
+- `supabase-schema-v6.sql`：段位优先 + 评分接近的 `match_player`、`claim_seat` 断线续座（默认保留 90 秒）、`sweep_expired_seats` 过期座位清扫；前端加入房间走 `claim_seat` RPC，RPC 不可用时回退直写成员表。
+
 ## 仍待后端 / 架构演进
 
-- 非首屏脚本拆分、列表真虚拟滚动（需把内联引擎抽为独立模块）。
-- 自动匹配段位分列、断线保座重连续局的服务端会话保留，仍依赖 v5 SQL 与后端实现。
+- 非首屏脚本拆分、内联引擎抽为独立模块（与"双击离线单文件"目标存在取舍，需单独拍板）。
+- `supabase-schema-v6.sql` 需在 Supabase SQL Editor 整份执行后，段位匹配 RPC、续座保留与清扫函数才在服务端生效；此前前端按旧库逻辑兜底。
 - v5 SQL 需在 Supabase SQL Editor 整份执行后，标注列 / RPC / RLS 才生效。
 
 ## 部署到 GitHub Pages
