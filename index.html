@@ -2904,6 +2904,22 @@ window.addEventListener('error', e => {
 });
 </script>
 <script>
+// 统一文案翻译：注册表由后续语言层填充；__tr 按原文或模板归一化查找
+window.__TR = window.__TR || { zhH: {}, en: {} };
+window.__tr = function (s) {
+  if (s == null) return s;
+  var L = 'zh';
+  try { L = localStorage.getItem('xq-lang') || 'zh'; } catch (e) {}
+  if (L === 'zh') return s;
+  var reg = window.__TR[L]; if (!reg) return s;
+  if (reg[s] != null) return reg[s];
+  var norm = function (x) { return String(x).replace(/\$\{[^}]*\}/g, '#').replace(/\d+/g, '#'); };
+  var ns = norm(s);
+  for (var k in reg) { if (norm(k) === ns) return reg[k]; }
+  return s;
+};
+</script>
+<script>
 /* AI 搜索 Worker：把深度搜索放到后台线程，超时 / 异常自动回退主线程搜索 */
 (function () {
   let __worker = null, __bad = false, __seq = 0, __pending = {};
@@ -2991,7 +3007,7 @@ var NET = (function () {
         el.style.cssText = 'position:fixed;left:50%;top:14px;transform:translateX(-50%) translateY(-8px);opacity:0;z-index:300;background:rgba(37,64,92,.92);color:#fff;border-radius:999px;padding:9px 18px;font:700 13px/1.4 system-ui,sans-serif;transition:all .25s ease;pointer-events:none;max-width:86vw;text-align:center;white-space:pre-wrap';
         document.body.appendChild(el);
       }
-      el.textContent = s;
+      el.textContent = __tr(s);
       el.style.opacity = '1';
       el.style.transform = 'translateX(-50%) translateY(0)';
       clearTimeout(el._t);
@@ -3908,7 +3924,7 @@ const logBox = document.getElementById('logBox');
 const sideBadge = document.getElementById('sideBadge');
 const diffBadge = document.getElementById('diffBadge');
 
-function setStatus(text) { statusBox.textContent = text; }
+function setStatus(text) { statusBox.textContent = __tr(text); }
 
 function sqLabel(sq) {
   const f = sq % 9, r = Math.floor(sq / 9);
@@ -4170,7 +4186,7 @@ function escapeHtml(s) {
   return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }
 function appendLog(text) {
-  logEntries.push(text);
+  logEntries.push(__tr(text));
   if (logEntries.length > 200) logEntries.splice(0, logEntries.length - 200);
   renderLog();
   logBox.scrollTop = logBox.scrollHeight;
@@ -5148,12 +5164,16 @@ var SB = (function () {
     });
   }
 
-  // 房间 presence：加入 / 离开 / 观战人数 / 房主观战开关
+  // 房间 presence：加入 / 离开 / 观战人数 / 房主观战开关（RPC 续座保留座位）
   function roomJoin(code, role, cb) {
     getClient((err, sb) => {
       if (err) return cb && cb(err);
-      sb.from('room_members').upsert({ code, client_id: uid(), role, nickname: nick(), last_seen: new Date().toISOString() })
-        .then(r => cb && (r.error ? cb(r.error) : cb(null)));
+      sb.rpc('claim_seat', { p_code: code, p_client: uid(), p_nick: nick(), p_role: role, p_hold_sec: 90 })
+        .then(r => {
+          if (!r.error) return cb && cb(null);
+          sb.from('room_members').upsert({ code, client_id: uid(), role, nickname: nick(), last_seen: new Date().toISOString() })
+            .then(u => cb && (u.error ? cb(u.error) : cb(null)));
+        });
     });
   }
   function roomLeave(code) {
@@ -5545,35 +5565,66 @@ var SB = (function () {
   function showCloud(html) { if (cloudList) { cloudList.style.display = ''; cloudList.innerHTML = html; } }
   function fmtTime(t) { try { return new Date(t).toLocaleString('zh-CN', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }); } catch (e) { return t || ''; } }
 
+  /* 分批渲染：首批 PAGE 条，"加载更多" 追加，控制长列表 DOM 规模 */
+  const XQ_PAGE = 30;
+  function batchMount(box, rows, renderRow, bindRow) {
+    box.innerHTML = '';
+    let shown = 0;
+    function addMore() {
+      const more = box.querySelector('.xq-more'); if (more) more.remove();
+      const slice = rows.slice(shown, shown + XQ_PAGE);
+      slice.forEach((r, i) => {
+        const idx = shown + i;
+        const el = renderRow(r, idx);
+        box.appendChild(el);
+        if (bindRow) bindRow(el, r, idx);
+      });
+      shown += slice.length;
+      if (shown < rows.length) {
+        const more = document.createElement('div');
+        more.className = 'xq-more';
+        more.textContent = '加载更多';
+        more.style.cssText = 'color:#5b7ea6;text-align:center;padding:8px;cursor:pointer;margin-top:4px';
+        more.addEventListener('click', addMore);
+        box.appendChild(more);
+      }
+    }
+    addMore();
+  }
+  function rowEl(kind, i, html) {
+    const d = document.createElement('div');
+    d.dataset.kind = kind; d.dataset.i = i;
+    d.innerHTML = html;
+    return d;
+  }
+
   function loadGames() {
     SB.listGames((err, rows) => {
       if (err) return showCloud('<div style="color:#c98a8a">读取失败：' + err.message + '</div>');
       if (!rows.length) return showCloud('<div style="color:#8aa7c4">暂无云端对局，登录后对局会自动存档</div>');
-      showCloud(rows.map((g, i) =>
-        `<div data-kind="game" data-i="${i}"><b>${label[g.result] || g.result}</b> ${g.mode}${g.difficulty ? ' · ' + g.difficulty : ''} · ${(g.moves || []).length}手 · ${fmtTime(g.created_at)}</div>`
-      ).join(''));
-      cloudList.querySelectorAll('[data-kind="game"]').forEach(d => d.addEventListener('click', () => {
-        const g = rows[+d.dataset.i];
-        if (g && Array.isArray(g.moves) && g.moves.length) { window.XQ.replayMoves(g.moves); window.XQ.appendLog('📂 已载入云端对局（只读复盘）'); }
-      }));
+      batchMount(cloudList, rows,
+        (g, i) => rowEl('game', i, `<b>${label[g.result] || g.result}</b> ${g.mode}${g.difficulty ? ' · ' + g.difficulty : ''} · ${(g.moves || []).length}手 · ${fmtTime(g.created_at)}`),
+        (el, g) => el.addEventListener('click', () => {
+          if (g && Array.isArray(g.moves) && g.moves.length) { window.XQ.replayMoves(g.moves); window.XQ.appendLog('📂 已载入云端对局（只读复盘）'); }
+        }));
     });
   }
   function loadCollections() {
     SB.listCollections((err, rows) => {
       if (err) return showCloud('<div style="color:#c98a8a">读取失败：' + err.message + '</div>');
       if (!rows.length) return showCloud('<div style="color:#8aa7c4">暂无收藏局面</div>');
-      showCloud(rows.map((c, i) => {
-        let moves = null, at = '';
-        try { const n = JSON.parse(c.note || 'null'); if (n) { moves = n.moves; at = n.at || ''; } } catch (e) {}
-        return `<div data-kind="col" data-i="${i}">⭐ 收藏 · ${moves ? moves.length + '手' : '局面'}${at ? ' · ' + fmtTime(at) : ''}</div>`;
-      }).join(''));
-      cloudList.querySelectorAll('[data-kind="col"]').forEach(d => d.addEventListener('click', () => {
-        const c = rows[+d.dataset.i];
-        let moves = null;
-        try { const n = JSON.parse(c.note || 'null'); if (n) moves = n.moves; } catch (e) {}
-        if (moves && moves.length) { window.XQ.replayMoves(moves); window.XQ.appendLog('⭐ 已载入收藏局面'); }
-        else if (c.saved_fen) { window.XQ.loadFEN(c.saved_fen); window.XQ.appendLog('⭐ 已载入收藏局面'); }
-      }));
+      batchMount(cloudList, rows,
+        (c, i) => {
+          let moves = null, at = '';
+          try { const n = JSON.parse(c.note || 'null'); if (n) { moves = n.moves; at = n.at || ''; } } catch (e) {}
+          return rowEl('col', i, `⭐ 收藏 · ${moves ? moves.length + '手' : '局面'}${at ? ' · ' + fmtTime(at) : ''}`);
+        },
+        (el, c) => el.addEventListener('click', () => {
+          let moves = null;
+          try { const n = JSON.parse(c.note || 'null'); if (n) moves = n.moves; } catch (e) {}
+          if (moves && moves.length) { window.XQ.replayMoves(moves); window.XQ.appendLog('⭐ 已载入收藏局面'); }
+          else if (c.saved_fen) { window.XQ.loadFEN(c.saved_fen); window.XQ.appendLog('⭐ 已载入收藏局面'); }
+        }));
     });
   }
   const LOCAL_PUZZLES = [
@@ -5582,13 +5633,17 @@ var SB = (function () {
     { title: '进阶·马兵配合', category: '残局', level: 3, fen: '9/9/9/9/3p4/9/4k4/9/3K4N/9 w - - 0 1' }
   ];
   function renderPuzzles(rows, fromCloud) {
-    showCloud(rows.map((p, i) =>
-      `<div data-kind="puz" data-i="${i}">${fromCloud ? '' : '🖥 '}<b>${p.title || '杀题'}</b> ${p.category || ''} · ${p.level ? '难度 ' + p.level : ''}</div>`
-    ).join('') + (fromCloud ? '' : '<div style="color:#8aa7c4;margin-top:6px">云端题库为空，以上为本地兜底习题</div>'));
-    cloudList.querySelectorAll('[data-kind="puz"]').forEach(d => d.addEventListener('click', () => {
-      const p = rows[+d.dataset.i];
-      if (p && p.fen) { window.XQ.loadFEN(p.fen); window.XQ.appendLog('🧩 ' + (p.title || '杀题')); }
-    }));
+    batchMount(cloudList, rows,
+      (p, i) => rowEl('puz', i, `${fromCloud ? '' : '🖥 '}<b>${p.title || '杀题'}</b> ${p.category || ''} · ${p.level ? '难度 ' + p.level : ''}`),
+      (el, p) => el.addEventListener('click', () => {
+        if (p && p.fen) { window.XQ.loadFEN(p.fen); window.XQ.appendLog('🧩 ' + (p.title || '杀题')); }
+      }));
+    if (!fromCloud) {
+      const note = document.createElement('div');
+      note.style.cssText = 'color:#8aa7c4;margin-top:6px';
+      note.textContent = '云端题库为空，以上为本地兜底习题';
+      cloudList.appendChild(note);
+    }
   }
   function loadPuzzles() {
     SB.listPuzzles((err, rows) => {
@@ -5851,7 +5906,7 @@ var SB = (function () {
     if(!toastBox) return;
     const t=document.createElement('div');
     t.className='ui-toast'+(kind?' '+kind:'');
-    t.textContent=msg;
+    t.textContent=__tr(msg);
     toastBox.appendChild(t);
     setTimeout(()=>{ t.style.opacity='0'; t.style.transition='opacity .2s'; setTimeout(()=>t.remove(),220); }, 2600);
   }
@@ -6643,6 +6698,104 @@ if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
     '邮箱': { zhH:'信箱', en:'Email' },
     '密码': { zhH:'密碼', en:'Password' }
   };
+
+  /* ---------------- 瞬态文案（toast / 状态 / 日志）多语言注册表 ---------------- */
+  const TR = {
+    'AI 思考中…': { zhH: 'AI 思考中…', en: 'AI thinking…' },
+    'AI 搜索出错': { zhH: 'AI 搜尋出錯', en: 'AI search failed' },
+    'AI 无合法走棋 — 你赢了！': { zhH: 'AI 無合法走棋 — 你贏了！', en: 'AI has no legal move — you win!' },
+    'GitHub 登录失败：': { zhH: 'GitHub 登入失敗：', en: 'GitHub sign-in failed: ' },
+    '↳ AI 参考着法：': { zhH: '↳ AI 參考著法：', en: '↳ AI suggested move: ' },
+    '☁️ 已载入云端草稿': { zhH: '☁️ 已載入雲端草稿', en: '☁️ Cloud draft loaded' },
+    '♻️ 局面重复一次，继续不变重复可能被判和': { zhH: '♻️ 局面重複一次，繼續不變重複可能被判和', en: '♻️ Position repeated once; another repetition may draw' },
+    '♻️ 已为你续上未完成对局（': { zhH: '♻️ 已為你續上未完成對局（', en: '♻️ Resumed your unfinished game (' },
+    '⚠️ ${sideName} 被将军！': { zhH: '⚠️ ${sideName} 被將軍！', en: '⚠️ ${sideName} is in check!' },
+    '⚠️ FEN 无法解析': { zhH: '⚠️ FEN 無法解析', en: '⚠️ FEN could not be parsed' },
+    '⚠️ 三次重复局面，按规则判和': { zhH: '⚠️ 三次重複局面，按規則判和', en: '⚠️ Threefold repetition — draw by rule' },
+    '⚠️ 异步异常：': { zhH: '⚠️ 非同步異常：', en: '⚠️ Async error: ' },
+    '⚠️ 脚本异常：': { zhH: '⚠️ 腳本異常：', en: '⚠️ Script error: ' },
+    '✅ 登录成功': { zhH: '✅ 登入成功', en: '✅ Signed in' },
+    '⭐ 已载入收藏局面': { zhH: '⭐ 已載入收藏局面', en: '⭐ Saved position loaded' },
+    '举报已记录（前端），请管理员复核': { zhH: '檢舉已記錄（前端），請管理員複核', en: 'Report recorded (client side); admin will review' },
+    '再点一次「认输」确认投降': { zhH: '再點一次「認輸」確認投降', en: 'Tap "Resign" again to confirm' },
+    '分享对局不存在或已删除': { zhH: '分享對局不存在或已刪除', en: 'Shared game not found or deleted' },
+    '可走 ${n} 步': { zhH: '可走 ${n} 步', en: '${n} moves' },
+    '可走 ${n} 步 · 可吃 ${e}': { zhH: '可走 ${n} 步 · 可吃 ${e}', en: '${n} moves · ${e} captures' },
+    '回退失败：': { zhH: '回退失敗：', en: 'Rollback failed: ' },
+    '大厅连接失败，请检查网络后重试': { zhH: '大廳連接失敗，請檢查網路後重試', en: 'Lobby connection failed; check network and retry' },
+    '密码至少 6 位': { zhH: '密碼至少 6 位', en: 'Password at least 6 characters' },
+    '对局已结束': { zhH: '對局已結束', en: 'Game over' },
+    '对局时屏幕保持常亮': { zhH: '對局時螢幕保持常亮', en: 'Keep screen awake during play' },
+    '对手拒绝了再战': { zhH: '對手拒絕了再戰', en: 'Opponent declined rematch' },
+    '对手拒绝了悔棋': { zhH: '對手拒絕了悔棋', en: 'Opponent declined undo' },
+    '对手拒绝了提和': { zhH: '對手拒絕了提和', en: 'Opponent declined draw' },
+    '对手离开了，等待新的对手加入': { zhH: '對手離開了，等待新的對手加入', en: 'Opponent left; waiting for a new player' },
+    '导出失败：': { zhH: '匯出失敗：', en: 'Export failed: ' },
+    '尚未连接': { zhH: '尚未連線', en: 'Not connected yet' },
+    '已保存标签': { zhH: '已儲存標籤', en: 'Tags saved' },
+    '已发送悔棋申请，等待对方回应…': { zhH: '已傳送悔棋申請，等待對方回應…', en: 'Undo request sent, waiting for reply…' },
+    '已发送提和请求，等待对方回应…': { zhH: '已傳送提和請求，等待對方回應…', en: 'Draw request sent, waiting for reply…' },
+    '已向对手发送「再来一局」': { zhH: '已向對手發送「再來一局」', en: 'Rematch request sent to opponent' },
+    '已回退到第': { zhH: '已回退到第', en: 'Rolled back to move ' },
+    '已在本房间': { zhH: '已在本房間', en: 'Already in this room' },
+    '已复制房间码': { zhH: '已複製房間碼', en: 'Room code copied' },
+    '已复制邀请链接': { zhH: '已複製邀請連結', en: 'Invite link copied' },
+    '已生成简版复盘对照': { zhH: '已產生簡版複盤對照', en: 'Simple review comparison generated' },
+    '已离开房间': { zhH: '已離開房間', en: 'Left the room' },
+    '常亮开启失败：': { zhH: '常亮開啟失敗：', en: 'Failed to keep screen awake: ' },
+    '当前局面无合法着法': { zhH: '目前局面無合法著法', en: 'No legal move in this position' },
+    '当前浏览器不支持屏幕常亮': { zhH: '目前瀏覽器不支援螢幕常亮', en: 'Screen wake lock not supported by this browser' },
+    '悔棋完成': { zhH: '悔棋完成', en: 'Undo done' },
+    '房主已解散房间': { zhH: '房主已解散房間', en: 'Host closed the room' },
+    '房间已满': { zhH: '房間已滿', en: 'Room full' },
+    '房间码是 4 位数字': { zhH: '房間碼是 4 位數字', en: 'Room code is a 4-digit number' },
+    '暂无可加入的房间，请稍后再试': { zhH: '暫無可加入的房間，請稍後再試', en: 'No rooms available; try again later' },
+    '本局已结束': { zhH: '本局已結束', en: 'This game is over' },
+    '本局已结束，请用「再来一局」': { zhH: '本局已結束，請用「再來一局」', en: 'This game ended; use "Rematch"' },
+    '注册失败：': { zhH: '註冊失敗：', en: 'Sign-up failed: ' },
+    '注销失败：': { zhH: '登出失敗：', en: 'Sign-out failed: ' },
+    '申请已发送，等待对方回应…': { zhH: '申請已傳送，等待對方回應…', en: 'Request sent, waiting for reply…' },
+    '登录失败：': { zhH: '登入失敗：', en: 'Sign-in failed: ' },
+    '联机提和请用房间内「提和」': { zhH: '連線提和請用房間內「提和」', en: 'Use "Offer Draw" in the room for online games' },
+    '语音识别不可用': { zhH: '語音辨識不可用', en: 'Speech recognition unavailable' },
+    '请先登录再收藏局面': { zhH: '請先登入再收藏局面', en: 'Sign in first to save a position' },
+    '请先粘贴 FEN 字符串': { zhH: '請先貼上 FEN 字串', en: 'Paste a FEN string first' },
+    '请输入正确的邮箱地址': { zhH: '請輸入正確的信箱地址', en: 'Enter a valid email address' },
+    '还没有可回退的着法': { zhH: '還沒有可回退的著法', en: 'No move to roll back to' },
+    '邀请链接: ': { zhH: '邀請連結: ', en: 'Invite link: ' },
+    '🏁 ${side}${verdict}，${winner} 获胜！': { zhH: '🏁 ${side}${verdict}，${winner} 獲勝！', en: '🏁 ${side}${verdict}, ${winner} wins!' },
+    '🏳 一方认输': { zhH: '🏳 一方認輸', en: '🏳 A player resigned' },
+    '🏳 对局结束（观战）': { zhH: '🏳 對局結束（觀戰）', en: '🏳 Game over (spectating)' },
+    '💡 AI 参考：': { zhH: '💡 AI 參考：', en: '💡 AI tip: ' },
+    '💬 解说：': { zhH: '💬 解說：', en: '💬 Commentary: ' },
+    '💾 已导出本地数据备份': { zhH: '💾 已匯出本地資料備份', en: '💾 Local data backup exported' },
+    '📂 已载入云端对局（只读复盘）': { zhH: '📂 已載入雲端對局（唯讀複盤）', en: '📂 Cloud game loaded (read-only review)' },
+    '📂 已载入历史对局（只读复盘）': { zhH: '📂 已載入歷史對局（唯讀複盤）', en: '📂 History game loaded (read-only review)' },
+    '📄 纯文本棋谱已导出': { zhH: '📄 純文本棋譜已匯出', en: '📄 Plain-text score exported' },
+    '📅 每日一题（连续打卡 ': { zhH: '📅 每日一題（連續打卡 ', en: '📅 Daily puzzle (streak ' },
+    '📊 复盘：共 ': { zhH: '📊 複盤：共 ', en: '📊 Review: total ' },
+    '📋 棋谱（中文记谱 + 坐标）已复制': { zhH: '📋 棋譜（中文記譜 + 座標）已複製', en: '📋 Score (Chinese notation + coordinates) copied' },
+    '📤 个人数据已导出': { zhH: '📤 個人資料已匯出', en: '📤 Personal data exported' },
+    '📥 已导入 ': { zhH: '📥 已匯入 ', en: '📥 Imported ' },
+    '🔄 新对局开始': { zhH: '🔄 新對局開始', en: '🔄 New game started' },
+    '🔗 分享链接已复制': { zhH: '🔗 分享連結已複製', en: '🔗 Share link copied' },
+    '🔗 分享链接已复制：': { zhH: '🔗 分享連結已複製：', en: '🔗 Share link copied: ' },
+    '🔗 分享链接：': { zhH: '🔗 分享連結：', en: '🔗 Share link: ' },
+    '🔗 已通过分享链接载入对局': { zhH: '🔗 已透過分享連結載入對局', en: '🔗 Game loaded via share link' },
+    '🖼 分享图已生成': { zhH: '🖼 分享圖已產生', en: '🖼 Share image generated' },
+    '🗑 已注销并清除云端数据': { zhH: '🗑 已登出並清除雲端資料', en: '🗑 Signed out and cloud data cleared' },
+    '🤝 60 回合无吃子，自然限着判和': { zhH: '🤝 60 回合無吃子，自然限著判和', en: '🤝 60 plies without capture — draw' },
+    '🤝 三次重复局面，判和': { zhH: '🤝 三次重複局面，判和', en: '🤝 Threefold repetition — draw' },
+    '🤝 双方同意和棋': { zhH: '🤝 雙方同意和棋', en: '🤝 Draw by agreement' },
+    '🤝 双方握手言和': { zhH: '🤝 雙方握手言和', en: '🤝 Draw by agreement' },
+    '🤝 和棋': { zhH: '🤝 和棋', en: '🤝 Draw' },
+    '🤝 对局判和': { zhH: '🤝 對局判和', en: '🤝 Game drawn' },
+    '🤝 自然限着判和': { zhH: '🤝 自然限著判和', en: '🤝 Fifty-move draw' }
+  };
+  ['zhH', 'en'].forEach(L => {
+    Object.keys(TR).forEach(k => { if (TR[k][L] != null) __TR[L][k] = TR[k][L]; });
+    Object.keys(DICT).forEach(k => { if (DICT[k][L] != null && __TR[L][k] == null) __TR[L][k] = DICT[k][L]; });
+  });
 
   function translateLeaf(root, lang){
     const dict = lang==='zh' ? null : (DICT);
