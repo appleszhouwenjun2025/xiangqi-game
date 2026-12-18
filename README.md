@@ -22,6 +22,7 @@
 | `js/i18n.js` | 统一文案翻译入口与语言偏好 |
 | `js/net.js` | MQTT 联机大厅 / 房间握手 / 落子对账 / 断线自愈 |
 | `js/game-core.js` | 对局状态、棋盘渲染、输入交互、AI 编排，对外暴露 `window.XQ` |
+| `js/loader.js` | 首屏后按需加载编排：核心脚本 defer 直载，其余面板 / 云端 / 层 / 二维码 / PWA 串行注入 |
 | `js/cloud.js` | Supabase BaaS：账号 / 战绩 / 收藏 / 题库 / 公告 / 排行 / 云端列表 |
 | `js/panels-a.js` `js/panels-b.js` | 面板绑定：视角 / 皮肤 / 风格 / 习题 / 提示 / 分享 / 无障碍 |
 | `js/ui-enhance.js` | 折叠分组 / 终局弹窗 / 复盘滑杆 / 筹码 / 快捷键 / 偏好持久化 |
@@ -30,7 +31,7 @@
 | `js/layer-v6.js` | 房间二维码 / 断线保座重连 / 自动匹配 RPC 兜底 |
 | `js/qrcode.js` | MIT 二维码编码器库 |
 | `js/pwa.js` | 注册 Service Worker |
-| `sw.js` | PWA 离线缓存（当前 `xq-v10`） |
+| `sw.js` | PWA 离线缓存（当前 `xq-v11`） |
 | `icon.svg` | PWA / 站点图标 |
 | `manifest.webmanifest` | PWA 清单 |
 | `tests/engine.test.js` | 引擎级回归测试（node，走法生成 / 将军 / FEN / 走子回退） |
@@ -70,14 +71,15 @@ node tests/sanity.js
 ## v10 模块化拆分
 
 - 内联引擎抽到 `js/engine.js`，主线程与 Web Worker 复用同一份纯引擎；不再从内联 `<script>` 取源码、不再用 Blob 拼 Worker。
-- 非首屏脚本按职责拆分为 `panels-*` / `cloud` / `ui-enhance` / `layer-*` / `qrcode` 等独立文件，首屏核心只加载引擎、翻译、列表组件、搜索编排、联机与对局核心。
+- 非首屏脚本按职责拆分为 `panels-*` / `cloud` / `ui-enhance` / `layer-*` / `qrcode` 等独立文件；首屏核心只加载引擎、翻译、列表组件、搜索编排、联机与对局核心，其余由 `js/loader.js` 在首屏渲染后按依赖顺序串行注入。
 - 云端对局 / 收藏 / 题库长列表从分批追加改为 `js/vlist.js` 真虚拟滚动：只渲染可视区（加缓冲）行，滚动高度用上下内边距撑出，DOM 规模与数据量解耦。
-- AI 深度搜索完整下沉到独立 Worker 文件 `js/search-worker.js`，主线程只收发消息；Worker 加载失败或超时仍回退主线程搜索。SW 缓存版本升至 `xq-v10`。
+- AI 深度搜索完整下沉到独立 Worker 文件 `js/search-worker.js`，主线程只收发消息；Worker 加载失败或超时仍回退主线程搜索。
+- 快速匹配调用 `match_player` RPC 时补传本地推导的段位 `p_tier`，与库内段位优先 + 评分接近排序对齐；SW 缓存版本升至 `xq-v11`。
 
 ## 仍待后端 / 架构演进
 
 - v5 / v6 迁移均已在 Supabase 库内执行生效：`submit_game`、`leaderboard`、`save_preferences`、`claim_seat`、`match_player`（段位+评分）、`sweep_expired_seats` 等 RPC 在线可达；前端对 RPC 缺失保留旧库直写兜底。
-- 后续可把 `panels-*` / `layer-*` / `qrcode` 改为首屏后按需动态加载（当前以 `defer` 顺序并行加载）。
+- `rooms` 表当前仅由前端更新观战开关，联机房间主流程仍走 MQTT 大厅；若要让 `match_player` 的段位 / 评分排序真正生效，需在开房 / 心跳时把房主段位与评分写入 `rooms.state`。
 
 ## 部署到 GitHub Pages
 

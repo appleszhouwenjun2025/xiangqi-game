@@ -321,10 +321,12 @@ var SB = (function () {
       sb.rpc('delete_my_data').then(r => cb(r.error));
     });
   }
-  function matchPlayer(rating, cb) {
+  function matchPlayer(rating, tier, cb) {
+    // 兼容旧调用：第二参为回调时视为未传段位；RPC 按段位优先、评分接近排序
+    if (typeof tier === 'function') { cb = tier; tier = ''; }
     _onAuth((err, sb) => {
       if (err) return cb(err, null);
-      sb.rpc('match_player', { p_rating: rating || 1200 })
+      sb.rpc('match_player', { p_rating: rating || 1200, p_tier: tier || '' })
         .then(r => { if (r.error) return cb(r.error, null); const rows = r.data || []; cb(null, rows[0] || null); })
         .catch(e => cb(e, null));
     });

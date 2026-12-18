@@ -95,11 +95,25 @@
   setInterval(windowRecent, 1000);
 
   /* ---------------- 4. 快速匹配：优先后端 RPC，回退大厅挑房 ---------------- */
+  function localTier() {
+    try {
+      const E = window.XQ; if (!E || !E.stats) return '';
+      const s = E.stats, tot = (s.win || 0) + (s.lose || 0) + (s.draw || 0);
+      const rate = tot ? (s.win || 0) / tot : 0;
+      if (tot < 5) return '入门';
+      if (rate < 0.35) return '初级';
+      if (rate < 0.5) return '中级';
+      if (rate < 0.65) return '高级';
+      if (tot >= 30) return '特级大师';
+      return '大师';
+    } catch (e) { return ''; }
+  }
   function matchViaRpc() {
     if (!(window.SB && SB.matchPlayer && SB.isAuthed && SB.isAuthed())) return false;
     SB.getAccount(function (err, acc) {
       const rating = (acc && acc.rating) || 1200;
-      SB.matchPlayer(rating, function (e, row) {
+      const tier = localTier();
+      SB.matchPlayer(rating, tier, function (e, row) {
         if (e || !row || !row.code) return; // 回退原大厅逻辑
         if (typeof NET !== 'undefined') { NET.openLobby(); setTimeout(() => NET.joinRoom(String(row.code), false), 700); }
       });

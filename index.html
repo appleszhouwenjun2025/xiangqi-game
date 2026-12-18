@@ -700,24 +700,14 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
 </aside>
 <div id="uiToast" aria-live="polite"></div>
 
+<!-- 核心首屏脚本：引擎 / 翻译 / 虚拟列表 / 搜索编排 / 联机 / 对局核心 -->
 <script src="js/engine.js" defer></script>
 <script src="js/i18n.js" defer></script>
 <script src="js/vlist.js" defer></script>
 <script src="js/search-client.js" defer></script>
 <script src="js/net.js" defer></script>
 <script src="js/game-core.js" defer></script>
-
-<script src="js/panels-a.js" defer></script>
-
-<script src="js/panels-b.js" defer></script>
-
-<script src="js/cloud.js" defer></script>
-<script src="js/ui-enhance.js" defer></script>
-<script src="js/pwa.js" defer></script>
-<script src="js/layer-60.js" defer></script>
-
-<script src="js/layer-v5.js" defer></script>
-<script src="js/qrcode.js" defer></script>
-<script src="js/layer-v6.js" defer></script>
+<!-- 其余面板 / 云端 / 增强层 / 二维码 / PWA 由 loader.js 首屏后按需串行加载 -->
+<script src="js/loader.js" defer></script>
 </body>
 </html>
