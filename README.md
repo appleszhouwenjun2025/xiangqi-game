@@ -1,21 +1,36 @@
 # 中国象棋（浏览器对弈）
 
-纯前端单文件中国象棋网页：单机 AI 对弈、MQTT 联机、Supabase 云端观战 / 断线保留 / 战绩棋谱 / 对局分享。
+纯前端中国象棋网页：单机 AI 对弈、MQTT 联机、Supabase 云端观战 / 断线保留 / 战绩棋谱 / 对局分享。引擎、联机、云端、面板与列表组件已按职责拆成独立模块。
 
 ## 运行
 
-直接用浏览器打开 `index.html` 即可，无需构建、无需后端。
+用任意静态站点托管本目录（或本地 `python3 -m http.server`）后访问 `index.html`；Web Worker 与模块脚本需在 http(s) 下运行，不再支持双击 `file://` 离线单文件。
 
 - 单机：选择难度后本地走子。
 - 联机：通过 MQTT 房间邀请或加入对局。
-- 云端能力：`index.html` 内预填 Supabase Project URL 与 publishable 公钥；未配置时不影响单机与联机。
+- 云端能力：`js/cloud.js` 内预填 Supabase Project URL 与 publishable 公钥；未配置时不影响单机与联机。
 
 ## 目录
 
-| 文件 | 说明 |
+| 文件 / 目录 | 说明 |
 | --- | --- |
-| `index.html` | 应用全部代码（HTML / CSS / JS 单文件） |
-| `sw.js` | PWA 离线缓存（当前 `xq-v8`） |
+| `index.html` | 页面骨架、样式与脚本加载顺序 |
+| `js/engine.js` | 纯引擎：常量 / 走法生成 / 将军判定 / 评估 / 搜索，可被主线程与 Worker 复用 |
+| `js/search-worker.js` | 后台搜索 Worker，`importScripts` 加载引擎，离线跑深度搜索 |
+| `js/search-client.js` | 主线程编排：投递局面、接收结果，超时 / 异常回退主线程搜索 |
+| `js/vlist.js` | 真虚拟滚动列表组件（按可视区渲染，DOM 规模与数据量解耦） |
+| `js/i18n.js` | 统一文案翻译入口与语言偏好 |
+| `js/net.js` | MQTT 联机大厅 / 房间握手 / 落子对账 / 断线自愈 |
+| `js/game-core.js` | 对局状态、棋盘渲染、输入交互、AI 编排，对外暴露 `window.XQ` |
+| `js/cloud.js` | Supabase BaaS：账号 / 战绩 / 收藏 / 题库 / 公告 / 排行 / 云端列表 |
+| `js/panels-a.js` `js/panels-b.js` | 面板绑定：视角 / 皮肤 / 风格 / 习题 / 提示 / 分享 / 无障碍 |
+| `js/ui-enhance.js` | 折叠分组 / 终局弹窗 / 复盘滑杆 / 筹码 / 快捷键 / 偏好持久化 |
+| `js/layer-60.js` | 60 项增强叠加层（规则 / 教学 / 界面 / 移动 / 合规 / 运营） |
+| `js/layer-v5.js` | 多语言 / 开局名称 / 知识库 / 段位 / 棋谱标注 / 列表窗口化 |
+| `js/layer-v6.js` | 房间二维码 / 断线保座重连 / 自动匹配 RPC 兜底 |
+| `js/qrcode.js` | MIT 二维码编码器库 |
+| `js/pwa.js` | 注册 Service Worker |
+| `sw.js` | PWA 离线缓存（当前 `xq-v10`） |
 | `icon.svg` | PWA / 站点图标 |
 | `manifest.webmanifest` | PWA 清单 |
 | `tests/engine.test.js` | 引擎级回归测试（node，走法生成 / 将军 / FEN / 走子回退） |
@@ -52,10 +67,17 @@ node tests/sanity.js
 - 动态瞬态文案（toast / 状态行 / 日志）接入统一翻译入口，补全繁中 / English 案；云端对局、收藏、题库长列表分批渲染（每批 30 条，"加载更多" 追加），控制 DOM 规模。
 - `supabase-schema-v6.sql`：段位优先 + 评分接近的 `match_player`、`claim_seat` 断线续座（默认保留 90 秒）、`sweep_expired_seats` 过期座位清扫；前端加入房间走 `claim_seat` RPC，RPC 不可用时回退直写成员表。
 
+## v10 模块化拆分
+
+- 内联引擎抽到 `js/engine.js`，主线程与 Web Worker 复用同一份纯引擎；不再从内联 `<script>` 取源码、不再用 Blob 拼 Worker。
+- 非首屏脚本按职责拆分为 `panels-*` / `cloud` / `ui-enhance` / `layer-*` / `qrcode` 等独立文件，首屏核心只加载引擎、翻译、列表组件、搜索编排、联机与对局核心。
+- 云端对局 / 收藏 / 题库长列表从分批追加改为 `js/vlist.js` 真虚拟滚动：只渲染可视区（加缓冲）行，滚动高度用上下内边距撑出，DOM 规模与数据量解耦。
+- AI 深度搜索完整下沉到独立 Worker 文件 `js/search-worker.js`，主线程只收发消息；Worker 加载失败或超时仍回退主线程搜索。SW 缓存版本升至 `xq-v10`。
+
 ## 仍待后端 / 架构演进
 
-- 非首屏脚本拆分、内联引擎抽为独立模块（与"双击离线单文件"目标存在取舍，需单独拍板）。
 - v5 / v6 迁移均已在 Supabase 库内执行生效：`submit_game`、`leaderboard`、`save_preferences`、`claim_seat`、`match_player`（段位+评分）、`sweep_expired_seats` 等 RPC 在线可达；前端对 RPC 缺失保留旧库直写兜底。
+- 后续可把 `panels-*` / `layer-*` / `qrcode` 改为首屏后按需动态加载（当前以 `defer` 顺序并行加载）。
 
 ## 部署到 GitHub Pages
 

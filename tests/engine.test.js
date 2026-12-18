@@ -13,16 +13,13 @@ const path = require('path');
 const vm = require('vm');
 const assert = require('assert');
 
-const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
-
-// 抽取包含引擎类的 <script> 块
-const blocks = [...html.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/g)].map(m => m[1]);
-const engineSrc = blocks.find(b => b.includes('class XiangqiEngine'));
-assert.ok(engineSrc, '未在 index.html 中找到引擎脚本块');
+// 引擎已抽到独立模块 js/engine.js，直接在 vm 中加载纯引擎脚本
+const engineSrc = fs.readFileSync(path.join(__dirname, '..', 'js', 'engine.js'), 'utf8');
+assert.ok(engineSrc.includes('class XiangqiEngine'), 'js/engine.js 中未找到引擎类');
 
 const sandbox = { console, NO_PIECE: 0 };
 vm.createContext(sandbox);
-vm.runInNewContext(engineSrc + '\nglobalThis.XiangqiEngine = XiangqiEngine;', sandbox);
+vm.runInNewContext(engineSrc, sandbox);
 const Engine = sandbox.XiangqiEngine;
 assert.ok(Engine, '引擎类未导出');
 
