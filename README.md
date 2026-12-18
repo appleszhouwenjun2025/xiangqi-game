@@ -55,8 +55,7 @@ node tests/sanity.js
 ## 仍待后端 / 架构演进
 
 - 非首屏脚本拆分、内联引擎抽为独立模块（与"双击离线单文件"目标存在取舍，需单独拍板）。
-- `supabase-schema-v6.sql` 需在 Supabase SQL Editor 整份执行后，段位匹配 RPC、续座保留与清扫函数才在服务端生效；此前前端按旧库逻辑兜底。
-- v5 SQL 需在 Supabase SQL Editor 整份执行后，标注列 / RPC / RLS 才生效。
+- v5 / v6 迁移均已在 Supabase 库内执行生效：`submit_game`、`leaderboard`、`save_preferences`、`claim_seat`、`match_player`（段位+评分）、`sweep_expired_seats` 等 RPC 在线可达；前端对 RPC 缺失保留旧库直写兜底。
 
 ## 部署到 GitHub Pages
 
