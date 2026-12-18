@@ -31,11 +31,12 @@
 | `js/layer-v6.js` | 房间二维码 / 断线保座重连 / 自动匹配 RPC 兜底 |
 | `js/qrcode.js` | MIT 二维码编码器库 |
 | `js/pwa.js` | 注册 Service Worker |
-| `sw.js` | PWA 离线缓存（当前 `xq-v11`） |
+| `sw.js` | PWA 离线缓存（当前 `xq-v12`） |
 | `icon.svg` | PWA / 站点图标 |
 | `manifest.webmanifest` | PWA 清单 |
 | `tests/engine.test.js` | 引擎级回归测试（node，走法生成 / 将军 / FEN / 走子回退） |
 | `tests/sanity.js` | 棋规常量回归测试 |
+| `tests/i18n.test.js` | 多语言字典一致性回归（条目双语非空 / 关键文案在位） |
 | `supabase-schema.sql` ~ `v6` | 建表与迁移脚本，按版本顺序在 SQL Editor 执行 |
 
 ## 测试
@@ -43,6 +44,7 @@
 ```bash
 node tests/engine.test.js
 node tests/sanity.js
+node tests/i18n.test.js
 ```
 
 ## v5 已落地

@@ -16,6 +16,7 @@
   function toast(msg,kind){ if(window.XQToast) return XQToast(msg,kind); }
   function safe(fn){ try{ return fn(); }catch(e){ return undefined; } }
   function xq(){ return window.XQ; }
+  const tr = s => (typeof window.__tr === 'function' ? window.__tr(s) : s);
 
   /* ---------- 偏好读取 ---------- */
   const pref = {
@@ -43,13 +44,13 @@
   ====================================================================== */
   /* 1. 局势评分 / 自然限着剩余 / 平均节奏 / 合法着法数 —— 状态行轮询 */
   const metaRow=el('div','xq-meta-row');
-  const evalChip=el('span','chip even','— 均势');
+  const evalChip=el('span','chip even',tr('— 均势'));
   const limitChip=el('span','chip');
   const paceChip=el('span','chip');
   const legalChip=el('span','chip');
-  limitChip.textContent='限着 120 手';
-  paceChip.textContent='节奏 —';
-  legalChip.textContent='着法 0';
+  limitChip.textContent=tr('限着剩余 120 手');
+  paceChip.textContent=tr('节奏 —');
+  legalChip.textContent=tr('可选 0 着');
   metaRow.append(evalChip, limitChip, paceChip, legalChip);
   const statusBox=$('statusBox');
   if(statusBox) statusBox.parentNode.insertBefore(metaRow, statusBox.nextSibling);
@@ -70,22 +71,22 @@
       let redScore = stm===0 ? sc : -sc;
       const diff=materialDiff();
       let label, cls;
-      if(redScore>=60||diff>=60){ label=(E.playerSide===0?'🔴 我方优势':'🔴 红方优势')+' · 子力 +'+Math.max(diff,0); cls='adv-r'; }
-      else if(redScore<=-60||diff<=-60){ label=(E.playerSide===1?'⚫ 我方优势':'⚫ 黑方优势')+' · 子力 +'+Math.max(-diff,0); cls='adv-b'; }
-      else { label='⚖ 均势' + (diff!==0?(' · 子力差 '+diff):''); cls='even'; }
+      if(redScore>=60||diff>=60){ label=tr(E.playerSide===0?'🔴 我方优势':'🔴 红方优势')+' · '+tr('子力 +'+Math.max(diff,0)); cls='adv-r'; }
+      else if(redScore<=-60||diff<=-60){ label=tr(E.playerSide===1?'⚫ 我方优势':'⚫ 黑方优势')+' · '+tr('子力 +'+Math.max(-diff,0)); cls='adv-b'; }
+      else { label=tr('⚖ 均势') + (diff!==0?(' · '+tr('子力差 '+diff)):''); cls='even'; }
       evalChip.textContent=label; evalChip.className='chip '+cls;
       // 自然限着剩余（无吃子且无兵走动计 120 手判和）
       const nc=E.noCapturePlies||0;
       const rem=Math.max(0,120-nc);
-      limitChip.textContent='限着剩余 '+rem+' 手';
+      limitChip.textContent=tr('限着剩余 '+rem+' 手');
       limitChip.className='chip'+(rem<=20?' adv-r':'');
       // 平均思考节奏
       const mt=E.moveTimes||[];
-      if(mt.length){ const avg=mt.reduce((a,c)=>a+(c||0),0)/mt.length; paceChip.textContent='平均 '+avg.toFixed(0)+' ms/手'; }
-      else paceChip.textContent='节奏 —';
+      if(mt.length){ const avg=mt.reduce((a,c)=>a+(c||0),0)/mt.length; paceChip.textContent=tr('平均 '+avg.toFixed(0)+' ms/手'); }
+      else paceChip.textContent=tr('节奏 —');
       // 合法着法数
       const legal=(E.board&&E.board.legalTargets)||[];
-      legalChip.textContent='可选 '+legal.length+' 着';
+      legalChip.textContent=tr('可选 '+legal.length+' 着');
     }catch(e){}
   }
   setInterval(refreshMeta, 600);
@@ -247,7 +248,7 @@
   /* 10. 紧凑 / 宽松密度 */
   const densityRow=rowIn('settingsGroup');
   const densitySel=document.createElement('select');
-  densitySel.className='mini-select'; densitySel.title='界面密度';
+  densitySel.id='densitySel'; densitySel.className='mini-select'; densitySel.title='界面密度';
   [['comfortable','宽松'],['compact','紧凑']].forEach(([v,t])=>{ const o=document.createElement('option');o.value=v;o.textContent=t;densitySel.appendChild(o); });
   densitySel.value=pref.density;
   densitySel.addEventListener('change',()=>{ pref.density=densitySel.value; LS.set('xq-density',pref.density); document.body.dataset.density=pref.density; });
@@ -288,7 +289,7 @@
   /* 14. 走子模式选择（点选 / 拖拽） */
   const modeRow=rowIn('settingsGroup');
   const modeSel=document.createElement('select');
-  modeSel.className='mini-select'; modeSel.title='走子方式';
+  modeSel.id='modeSel'; modeSel.className='mini-select'; modeSel.title='走子方式';
   [['tap','点选走子'],['drag','拖拽走子']].forEach(([v,t])=>{ const o=document.createElement('option');o.value=v;o.textContent=t;modeSel.appendChild(o); });
   modeSel.value=pref.moveMode;
   modeSel.addEventListener('change',()=>{ pref.moveMode=modeSel.value; LS.set('xq-move-mode',pref.moveMode); });
@@ -394,7 +395,7 @@
     box.dataset.chart='1';
     const chart=el('div','xq-card');
     chart.append(el('div','xq-card-t','📈 战绩概览'),
-      el('div','xq-card-d',`胜 ${s.win||0} · 负 ${s.lose||0} · 和 ${s.draw||0} · 连胜 ${s.streak||0}（最佳 ${s.bestStreak||0}）`));
+      el('div','xq-card-d',tr(`胜 ${s.win||0} · 负 ${s.lose||0} · 和 ${s.draw||0} · 连胜 ${s.streak||0}（最佳 ${s.bestStreak||0}）`)));
     box.parentNode.insertBefore(chart,box.nextSibling);
   }
   setInterval(buildStatsChart,1200);
@@ -503,7 +504,7 @@
     zhH:{ onboard:'入門：先選「難度」和「先後手」，點棋子即可走子；不確定時按 💡 提示。' }
   };
   const langRow=rowIn('settingsGroup');
-  const langSel=document.createElement('select'); langSel.className='mini-select'; langSel.title='界面语言（预留）';
+  const langSel=document.createElement('select'); langSel.id='langSel'; langSel.className='mini-select'; langSel.title='界面语言（预留）';
   [['zh','简体中文'],['zhH','繁體中文'],['en','English']].forEach(([v,t])=>{ const o=document.createElement('option');o.value=v;o.textContent=t;langSel.appendChild(o); });
   langSel.value=pref.lang;
   langSel.addEventListener('change',()=>{ pref.lang=langSel.value; LS.set('xq-lang',pref.lang); applyLang(); });
@@ -519,11 +520,32 @@
     priv.appendChild(d);
   }
 
-  /* 28. 收藏 / 偏好多端同步：登录后把本地偏好随战绩一并上传（兜底到本地） */
+  /* 28. 偏好多端同步：登录后把本地偏好上传 accounts.prefs，登录后回读并应用（兜底到本地） */
+  function currentPrefs(){ return { density:pref.density, boardSize:pref.boardZoom, moveMode:pref.moveMode, commentary:pref.commentary, lang:pref.lang }; }
+  function applyCloudPrefs(p){
+    if(!p) return;
+    if(p.density){ pref.density=p.density; LS.set('xq-density',p.density); document.body.dataset.density=p.density; const ds=$('densitySel'); if(ds) ds.value=p.density; }
+    if(p.boardSize){ applyZoom(p.boardSize); }
+    if(p.moveMode){ pref.moveMode=p.moveMode; LS.set('xq-move-mode',p.moveMode); const ms=$('modeSel'); if(ms) ms.value=p.moveMode; }
+    if(p.commentary!=null){ pref.commentary=!!p.commentary; LS.set('xq-commentary', pref.commentary?'1':'0'); }
+    if(p.lang){ pref.lang=p.lang; LS.set('xq-lang',p.lang); const ls=$('langSel'); if(ls) ls.value=p.lang; }
+  }
+  let lastUploaded='';
+  function pushPrefs(){
+    if(!(window.SB&&SB.isAuthed&&SB.isAuthed())) return;
+    const json=JSON.stringify(currentPrefs());
+    if(json===lastUploaded) return;
+    lastUploaded=json;
+    SB.savePreferences(currentPrefs(),()=>{});
+  }
+  function pullPrefs(){ if(!(window.SB&&SB.loadPreferences)) return; SB.loadPreferences((err,p)=>{ if(!err&&p) applyCloudPrefs(p); }); }
   setInterval(()=>{
     const E=xq(); if(!E||!E.stats) return;
-    try{ E.stats.preferences={ density:pref.density, boardSize:pref.boardZoom, moveMode:pref.moveMode, commentary:pref.commentary, lang:pref.lang }; }catch(e){}
-  },1500);
+    try{ E.stats.preferences=currentPrefs(); }catch(e){}
+    pushPrefs();
+  },2000);
+  pullPrefs();
+  document.addEventListener('xq-auth', pullPrefs);
 
   /* 29. 新手三步引导（首局后关闭提示） */
   setInterval(()=>{

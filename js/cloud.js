@@ -130,6 +130,59 @@ var SB = (function () {
     });
   }
 
+  // ---------- 大厅房间镜像：把房主段位 / 评分 / 座位状态写入 rooms.state，供 match_player 排序 ----------
+  function localTier() {
+    try {
+      const E = window.XQ; if (!E || !E.stats) return '';
+      const s = E.stats, tot = (s.win || 0) + (s.lose || 0) + (s.draw || 0), rate = tot ? (s.win || 0) / tot : 0;
+      if (tot < 5) return '入门';
+      if (rate < 0.35) return '初级';
+      if (rate < 0.5) return '中级';
+      if (rate < 0.65) return '高级';
+      if (tot >= 30) return '特级大师';
+      return '大师';
+    } catch (e) { return ''; }
+  }
+  function roomState(sb, cb) {
+    const tier = localTier();
+    if (!currentUser()) return cb({ tier, rating: 1200, seats: 'open' });
+    sb.from('accounts').select('rating').eq('id', currentUser().id).maybeSingle()
+      .then(r => cb({ tier, rating: (r.data && r.data.rating) || 1200, seats: 'open' }))
+      .catch(() => cb({ tier, rating: 1200, seats: 'open' }));
+  }
+  function hostRoom(code) {
+    getClient((err, sb) => {
+      if (err) return;
+      roomState(sb, meta => {
+        sb.from('rooms').upsert({
+          code, host_id: uid(), host_nick: nick(), allow_spectators: true,
+          state: meta, expires_at: new Date(Date.now() + 60000).toISOString()
+        }, { onConflict: 'code' })
+          .then(r => { if (r.error) status('开房同步失败：' + r.error.message); });
+      });
+    });
+  }
+  function refreshRoom(code) {
+    getClient((err, sb) => {
+      if (err) return;
+      roomState(sb, meta => {
+        sb.from('rooms').update({ state: meta, expires_at: new Date(Date.now() + 60000).toISOString() }).eq('code', code).then(() => {});
+      });
+    });
+  }
+  function markRoomFull(code) {
+    getClient((err, sb) => {
+      if (err) return;
+      sb.from('rooms').update({ state: { seats: 'full' }, expires_at: new Date(Date.now() + 30000).toISOString() }).eq('code', code).then(() => {});
+    });
+  }
+  function closeRoom(code) {
+    getClient((err, sb) => {
+      if (err) return;
+      sb.from('rooms').delete().eq('code', code).eq('host_id', uid()).then(() => {});
+    });
+  }
+
   // ---------- v2：账号 / 积分 / 排行 / 收藏 ----------
   function currentUser() { try { return client && client.auth ? client.auth.currentUser() : null; } catch (e) { return null; } }
   function isAuthed() { return !!currentUser(); }
@@ -309,6 +362,31 @@ var SB = (function () {
   function unwatchRoom() {
     try { if (realtimeChan) { realtimeChan.unsubscribe(); realtimeChan = null; } } catch (e) {}
   }
+  // 偏好云同步：登录后把本地偏好（密度 / 棋盘尺寸 / 走子模式 / 解说 / 语言）上传到 accounts.prefs
+  function savePreferences(prefs, cb) {
+    _onAuth((err, sb) => {
+      if (err) return cb && cb(err);
+      if (!currentUser()) return cb && cb(new Error('请先登录'));
+      sb.rpc('save_preferences', { p_prefs: prefsSafe(prefs) })
+        .then(r => cb && cb(r.error))
+        .catch(e => cb && cb(e));
+    });
+  }
+  function loadPreferences(cb) {
+    _onAuth((err, sb) => {
+      if (err) return cb(err, null);
+      if (!currentUser()) return cb(null, null);
+      sb.from('accounts').select('prefs').eq('id', currentUser().id).maybeSingle()
+        .then(r => cb(r.error, (r.data && r.data.prefs) || null))
+        .catch(e => cb(e, null));
+    });
+  }
+  function prefsSafe(p) {
+    const out = {};
+    ['density', 'boardSize', 'moveMode', 'commentary', 'lang'].forEach(k => { if (p && p[k] !== undefined) out[k] = p[k]; });
+    return out;
+  }
+
   function exportMyData(cb) {
     _onAuth((err, sb) => {
       if (err) return cb(err);
@@ -339,11 +417,11 @@ var SB = (function () {
 
   function refreshBadge() { status(configured() ? '已配置' : '未配置'); }
 
-  return { configured, cloudPush, cloudPull, shareCreate, roomJoin, roomLeave, spectatorCount, setAllowSpectators, refreshBadge, uid,
+  return { configured, cloudPush, cloudPull, shareCreate, roomJoin, roomLeave, spectatorCount, setAllowSpectators, hostRoom, refreshRoom, markRoomFull, closeRoom, refreshBadge, uid,
     isAuthed, signIn, signUp, signInOAuth, signOut, getAccount, submitGame, leaderboard,
     saveCollection, listPuzzles, exportMyData, deleteMyData,
     listGames, listCollections, listAnnouncements, getShare, watchRoom, unwatchRoom,
-    saveDraft, loadDraft, clearDraft, matchPlayer };
+    saveDraft, loadDraft, clearDraft, matchPlayer, savePreferences, loadPreferences };
 })();
 
 // 配置面板绑定
@@ -358,7 +436,7 @@ var SB = (function () {
   const accBox = $('sbAccount'), rankBox = $('sbRankList'), logoutBtn = $('sbLogout');
   function refreshAccount() {
     if (!SB.isAuthed()) {
-      if (accBox) accBox.innerHTML = '<span style="color:#8aa7c4">未登录：战绩仅存本地；登录后计入积分与排行</span>';
+      if (accBox) accBox.innerHTML = '<span style="color:#8aa7c4">' + (typeof __tr === 'function' ? __tr('未登录：战绩仅存本地；登录后计入积分与排行') : '未登录：战绩仅存本地；登录后计入积分与排行') + '</span>';
       if (logoutBtn) logoutBtn.style.display = 'none';
       return;
     }
@@ -605,12 +683,12 @@ var SB = (function () {
     return d.room ? { room: d.room, isHost: !!d.isHost, isSpec: !!d.isSpectator } : null;
   }
   function refreshSpecCount(room) {
-    SB.spectatorCount(room, n => { const el = $('netSpecCount'); if (el) el.textContent = '观战 ' + n + ' 人'; });
+    SB.spectatorCount(room, n => { const el = $('netSpecCount'); if (el) el.textContent = (typeof __tr === 'function' ? __tr('观战 ' + n + ' 人') : '观战 ' + n + ' 人'); });
   }
   setInterval(() => {
     const info = roomInfo();
     const countEl = $('netSpecCount'), toggle = $('netSpecToggle');
-    if (!info) { if (countEl) countEl.textContent = '观战 0 人'; if (toggle) toggle.style.display = 'none'; lastRoom = ''; SB.unwatchRoom(); return; }
+    if (!info) { if (countEl) countEl.textContent = (typeof __tr === 'function' ? __tr('观战 0 人') : '观战 0 人'); if (toggle) toggle.style.display = 'none'; lastRoom = ''; SB.unwatchRoom(); return; }
     if (!SB.configured()) return;
     const role = info.isSpec ? 'spectator' : (info.isHost ? 'host' : 'guest');
     SB.roomJoin(info.room, role);

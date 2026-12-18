@@ -38,6 +38,21 @@
     '困难':             { zhH:'困難', en:'Hard' },
     '大师':             { zhH:'大師', en:'Master' },
     '极强':             { zhH:'極強', en:'Expert' },
+    '初级':             { zhH:'初級', en:'Novice' },
+    '高级':             { zhH:'高級', en:'Advanced' },
+    '特级大师':         { zhH:'特級大師', en:'Grandmaster' },
+    '段位 · ':          { zhH:'段位 · ', en:'Rank · ' },
+    '隐私与数据说明':   { zhH:'隱私與資料說明', en:'Privacy & data' },
+    '本机战绩、昵称、未完成对局保存在浏览器本地；登录后云端仅保存战绩、收藏与棋谱。联机仅传输走子、昵称与聊天内容。可在「云端存档」内导出或注销删除个人数据。前端不存储任何服务端密钥。': { zhH:'本機戰績、暱稱、未完成對局儲存在瀏覽器本地；登入後雲端僅儲存戰績、收藏與棋譜。聯機僅傳輸走子、暱稱與聊天內容。可在「雲端存檔」內匯出或註銷刪除個人資料。前端不儲存任何伺服器端金鑰。', en:'Your stats, nickname and unfinished games stay in this browser. After sign-in, the cloud stores only stats, bookmarks and games. Online play moves only pieces, nickname and chat. Export or erase your data in Cloud Archive. No server secret is stored on the front end.' },
+    '👁 观战模式 · ': { zhH:'👁 觀戰模式 · ', en:'👁 Spectating · ' },
+    '🔴 先手':          { zhH:'🔴 先手', en:'🔴 Red first' },
+    '⚫ 后手':          { zhH:'⚫ 後手', en:'⚫ Black second' },
+    '等待对手加入…':   { zhH:'等待對手加入…', en:'Waiting for opponent…' },
+    '轮到你':          { zhH:'輪到你', en:'Your turn' },
+    '等待对手…':       { zhH:'等待對手…', en:'Waiting for opponent…' },
+    '对手: 等待对手加入…': { zhH:'對手: 等待對手加入…', en:'Opponent: waiting…' },
+    '状态: ':          { zhH:'狀態: ', en:'Status: ' },
+    '延迟: ':          { zhH:'延遲: ', en:'Latency: ' },
     '设置':             { zhH:'設置', en:'Settings' },
     '🪵 木纹':          { zhH:'🪵 木紋', en:'🪵 Wood' },
     '🫧 简约蓝':        { zhH:'🫧 簡約藍', en:'🫧 Blue' },
@@ -132,7 +147,43 @@
     '🔗 分享链接':      { zhH:'🔗 分享連結', en:'🔗 Link' },
     '📅 每日一题':      { zhH:'📅 每日一題', en:'📅 Daily' },
     '🔆 保持常亮':      { zhH:'🔆 保持常亮', en:'🔆 Keep awake' },
-    '🎯 快速匹配':      { zhH:'🎯 快速配對', en:'🎯 Match' }
+    '🎯 快速匹配':      { zhH:'🎯 快速配對', en:'🎯 Match' },
+    // —— 补全：联机大厅 / 状态行 / 概览等界面文案 ——
+    '音效 关':         { zhH:'音效 關', en:'Sound Off' },
+    '棋盘 中':         { zhH:'棋盤 中', en:'Board: M' },
+    '开始第一局':      { zhH:'開始第一局', en:'Start your first game' },
+    '载入习题':        { zhH:'載入習題', en:'Load puzzle' },
+    '🔒 未解锁':       { zhH:'🔒 未解鎖', en:'🔒 Locked' },
+    '已配置':          { zhH:'已配置', en:'Configured' },
+    '未登录：战绩仅存本地；登录后计入积分与排行': { zhH:'未登入：戰績僅存本地；登入後計入積分與排行', en:'Not signed in: stats stay local; sign in to rank and track' },
+    '进入房间后可在这里聊天': { zhH:'進入房間後可在這裡聊天', en:'Chat here after joining the room' },
+    '你好':            { zhH:'你好', en:'Hi' },
+    '好棋！':          { zhH:'好棋！', en:'Nice move!' },
+    '和棋？':          { zhH:'和棋？', en:'Draw?' },
+    '认输':            { zhH:'認輸', en:'Resign' },
+    '再来一局':        { zhH:'再來一局', en:'Rematch' },
+    '举报违规消息':    { zhH:'檢舉違規訊息', en:'Report message' },
+    '红方 走棋':       { zhH:'紅方 走棋', en:'Red to move' },
+    '⚖ 均势':         { zhH:'⚖ 均勢', en:'⚖ Equal' },
+    '— 均势':         { zhH:'— 均勢', en:'— Equal' },
+    '🔴 我方优势':    { zhH:'🔴 我方優勢', en:'🔴 Our advantage' },
+    '🔴 红方优势':    { zhH:'🔴 紅方優勢', en:'🔴 Red advantage' },
+    '⚫ 我方优势':    { zhH:'⚫ 我方優勢', en:'⚫ Our advantage' },
+    '⚫ 黑方优势':    { zhH:'⚫ 黑方優勢', en:'⚫ Black advantage' },
+    '📈 战绩概览':     { zhH:'📈 戰績概覽', en:'📈 Overview' },
+    '○ 未连接':        { zhH:'○ 未連線', en:'○ Offline' },
+    '昵称':            { zhH:'暱稱', en:'Nickname' },
+    '🎲 创建房间':     { zhH:'🎲 建立房間', en:'🎲 Create room' },
+    '进入':            { zhH:'進入', en:'Enter' },
+    '复制房间码':      { zhH:'複製房間碼', en:'Copy code' },
+    '复制邀请链接':    { zhH:'複製邀請連結', en:'Copy invite link' },
+    '允许观战：开':    { zhH:'允許觀戰：開', en:'Allow spectators: On' },
+    '观战模式：只能看棋，不能落子。': { zhH:'觀戰模式：只能看棋，不能落子。', en:'Spectator mode: watch only, you cannot move.' },
+    '进入对局后，悔棋 / 提和 / 认输 / 聊天等操作在右侧房间面板中进行。': { zhH:'進入對局後，悔棋 / 提和 / 認輸 / 聊天等操作在右側房間面板中進行。', en:'Once in a game, undo / draw / resign / chat are in the room panel on the right.' },
+    '列表':            { zhH:'列表', en:'List' },
+    '↩ 撤回':          { zhH:'↩ 撤回', en:'↩ Undo' },
+    '⟳ 新局':          { zhH:'⟳ 新局', en:'⟳ New game' },
+    '⏮ 复盘':          { zhH:'⏮ 複盤', en:'⏮ Replay' }
   };
   const PH = {
     '粘贴 FEN 摆局面（可选）': { zhH:'貼上 FEN 擺局面（可選）', en:'Paste FEN (optional)' },
@@ -232,7 +283,25 @@
     '🤝 双方握手言和': { zhH: '🤝 雙方握手言和', en: '🤝 Draw by agreement' },
     '🤝 和棋': { zhH: '🤝 和棋', en: '🤝 Draw' },
     '🤝 对局判和': { zhH: '🤝 對局判和', en: '🤝 Game drawn' },
-    '🤝 自然限着判和': { zhH: '🤝 自然限著判和', en: '🤝 Fifty-move draw' }
+    '🤝 自然限着判和': { zhH: '🤝 自然限著判和', en: '🤝 Fifty-move draw' },
+    // —— 动态状态 / 计数（数字归一化后匹配） ——
+    '限着剩余 # 手': { zhH: '限著剩餘 # 手', en: '# moves to limit' },
+    '节奏 —': { zhH: '節奏 —', en: 'Pace —' },
+    '可选 # 着': { zhH: '可選 # 著', en: '# legal moves' },
+    '平均 # ms/手': { zhH: '平均 # ms/著', en: '# ms/move avg' },
+    '深度 #': { zhH: '深度 #', en: 'Depth #' },
+    '中等 · 深度 4': { zhH: '中等 · 深度 4', en: 'Normal · Depth 4' },
+    '子力 +#': { zhH: '子力 +#', en: 'Material +#' },
+    '子力差 #': { zhH: '子力差 #', en: 'Material gap #' },
+    '在线房间 #': { zhH: '線上房間 #', en: '# online rooms' },
+    '观战 # 人': { zhH: '觀戰 # 人', en: '# watching' },
+    '胜 # · 负 # · 和 #': { zhH: '勝 # · 負 # · 和 #', en: 'W # · L # · D #' },
+    '胜 # · 负 # · 和 # · 连胜 #（最佳 #）': { zhH: '勝 # · 負 # · 和 # · 連勝 #（最佳 #）', en: 'W # · L # · D # · streak # (best #)' },
+    '评分 #': { zhH: '評分 #', en: 'Rating #' },
+    '胜率 #%': { zhH: '勝率 #%', en: 'Win rate #%' },
+    '胜 # · 负 # · 和 # · 胜率 #%': { zhH: '勝 # · 負 # · 和 # · 勝率 #%', en: 'W # · L # · D # · win #%' },
+    '当前连胜 # · 最佳连胜 # · 共 # 局': { zhH: '當前連勝 # · 最佳連勝 # · 共 # 局', en: 'Streak # · best # · # games' },
+    '已登录玩家': { zhH: '已登入玩家', en: 'Signed in' }
   };
   ['zhH', 'en'].forEach(L => {
     Object.keys(TR).forEach(k => { if (TR[k][L] != null) __TR[L][k] = TR[k][L]; });
@@ -240,13 +309,12 @@
   });
 
   function translateLeaf(root, lang){
-    const dict = lang==='zh' ? null : (DICT);
-    if(!dict) return;
-    root.querySelectorAll('button,option,span,div,a,b,label,td').forEach(n=>{
+    if(lang==='zh') return;
+    root.querySelectorAll('button,option,span,div,a,b,label,td,h1,h2,h3').forEach(n=>{
       if(n.children.length===0 && n.textContent){
         const key=n.textContent.trim();
-        const t=dict[key] && dict[key][lang];
-        if(t) n.textContent=t;
+        const t=(DICT[key] && DICT[key][lang]) || __tr(key);
+        if(t && t!==key) n.textContent=t;
       }
       if(n.placeholder){
         const t=PH[n.placeholder] && PH[n.placeholder][lang];
@@ -258,12 +326,26 @@
     if(lang==='zh'){ location.reload(); return; } // 简中为基线，直接复位
     translateLeaf(document.body, lang);
   }
+  let mo=null;
   function bindLang(){
     const sel=document.querySelector('select[title="界面语言（预留）"], select[title*="语言"]');
     if(!sel) return;
     sel.addEventListener('change', ()=>{ LS.set('xq-lang', sel.value); applyLang(sel.value); });
     const cur=LS.get('xq-lang','zh');
     if(cur!=='zh'){ sel.value=cur; applyLang(cur); }
+    // 监听后续懒加载 / 轮询注入的节点，补做翻译，避免只在首屏扫一遍
+    if(typeof MutationObserver==='function' && !mo){
+      mo=new MutationObserver(muts=>{
+        if(LS.get('xq-lang','zh')==='zh') return;
+        muts.forEach(m=>{
+          if(m.addedNodes && m.addedNodes.length){
+            for(const n of m.addedNodes){ if(n.nodeType===1) translateLeaf(n, LS.get('xq-lang','zh')); }
+          }
+          else if(m.type==='characterData' && m.target && m.target.parentElement) translateLeaf(m.target.parentElement, LS.get('xq-lang','zh'));
+        });
+      });
+      mo.observe(document.body, {childList:true, subtree:true, characterData:true});
+    }
   }
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded', bindLang); else bindLang();
 
@@ -328,7 +410,7 @@
   }
   setInterval(()=>{
     const b=document.getElementById('tierBadge'); if(!b) return;
-    const t=tier(); b.textContent='段位 · '+t.name+' '+'★'.repeat(t.stars);
+    const t=tier(); b.textContent=__tr('段位 · ') + __tr(t.name) + ' ' + '★'.repeat(t.stars);
   },900);
 
   /* ---------------- 5. 棋谱备注 / 标签 / 置顶 / 可见性（本地落库） ---------------- */

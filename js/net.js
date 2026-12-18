@@ -10,6 +10,7 @@ var NET = (function () {
   var RK = 'doubao/xiangqi/v1/room/';
   var BROKERS = ['wss://broker.hivemq.com:8884/mqtt', 'wss://broker.emqx.io:8084/mqtt'];
   var cid = 'xq_' + Math.random().toString(36).slice(2, 8);
+  function t(x) { return typeof __tr === 'function' ? __tr(x) : x; }
 
   var client = null, connecting = false, connCbs = [], libState = 0;
   var room = null, isHost = false, myColor = null, oppIn = false, playing = false;
@@ -162,9 +163,11 @@ var NET = (function () {
     } catch (e) {}
   }
 
+  function sb() { return (typeof window.SB !== 'undefined') ? window.SB : null; }
   function announce() {
     if (!room || !isHost) return;
     pub(LB, { t: 'room', c: room, n: oppIn ? 2 : 1, g: playing ? 1 : 0, h: nick || '' }, 0);
+    const s = sb(); if (s && s.refreshRoom) s.refreshRoom(room);
   }
   function startHeartbeat() {
     if (hbTimer) clearInterval(hbTimer);
@@ -381,6 +384,7 @@ var NET = (function () {
   function beginMatch() {
     playing = true;
     seenSeqS = 0; seenSeqR = 0;
+    const s = sb(); if (s && s.markRoomFull) s.markRoomFull(room);
     hooks.beginMatch();
     closeLobby();
     toastMsg((myColor === 0 ? '🔴 你执红先行' : '⚫ 你执黑后手') + ' · 房间 ' + room);
@@ -403,6 +407,7 @@ var NET = (function () {
       }
       if (room) unsubscribeAll(RK + room);
     } catch (e) {}
+    const s = sb(); if (s && s.closeRoom) s.closeRoom(room);
     cleanupRoom(); hideAsk();
     if (!silent) toastMsg('已离开房间');
     showLobbyView(); renderLobby();
@@ -414,6 +419,7 @@ var NET = (function () {
     if (!anyConn()) { startConnect(function () { joinRoom(code, asHost, asSpectator); }); return; }
     room = code; isHost = !!asHost; isSpectator = !!asSpectator;
     myColor = asHost ? 0 : 1;
+    if (isHost && !isSpectator) { const s = sb(); if (s && s.hostRoom) s.hostRoom(code); }
     oppNick = ''; guestCid = ''; hiSent = false;
     if (!asHost) pref = 'random';
     oppIn = false; playing = false; seenSeqS = 0; seenSeqR = 0;
@@ -483,16 +489,16 @@ var NET = (function () {
     ['netUndoBtn', 'netDrawBtn', 'netResign', 'netRematchBtn'].forEach(function (id) {
       var b = $(id); if (b) b.style.display = isSpectator ? 'none' : '';
     });
-    if (isSpectator) { el.innerText = '👁 观战模式 · ' + avatarOf(nickOfMe()) + ' ' + nickOfMe() + '\n延迟: ' + (latencyMs || '-') + ' ms'; return; }
-    var myLabel = myColor === 0 ? '🔴 先手' : '⚫ 后手';
-    var oppLabel = myColor === 0 ? '⚫ 后手' : '🔴 先手';
+    if (isSpectator) { el.innerText = t('👁 观战模式 · ') + avatarOf(nickOfMe()) + ' ' + nickOfMe() + '\n' + t('延迟: ') + (latencyMs || '-') + ' ms'; return; }
+    var myLabel = t(myColor === 0 ? '🔴 先手' : '⚫ 后手');
+    var oppLabel = t(myColor === 0 ? '⚫ 后手' : '🔴 先手');
     var st;
-    if (!playing) st = '等待对手加入…';
-    else if (hooks.isGameOver()) st = '对局结束';
-    else st = hooks.sideToMove() === myColor ? '轮到你' : '等待对手…';
+    if (!playing) st = t('等待对手加入…');
+    else if (hooks.isGameOver()) st = t('对局结束');
+    else st = t(hooks.sideToMove() === myColor ? '轮到你' : '等待对手…');
     el.innerText = avatarOf(nickOfMe()) + ' ' + nickOfMe() + ': ' + myLabel + '\n' +
-      (oppIn ? avatarOf(nickOfOpp()) + ' ' + nickOfOpp() + ': ' + oppLabel : '对手: 等待对手加入…') +
-      '\n状态: ' + st + (oppIn ? '\n延迟: ' + (latencyMs || '-') + ' ms' : '');
+      (oppIn ? avatarOf(nickOfOpp()) + ' ' + nickOfOpp() + ': ' + oppLabel : t('对手: 等待对手加入…')) +
+      '\n' + t('状态: ') + st + (oppIn ? '\n' + t('延迟: ') + (latencyMs || '-') + ' ms' : '');
   }
   function renderLobby() {
     var box = $('netList'); if (!box) return;
@@ -508,7 +514,7 @@ var NET = (function () {
     var onlyWait = filter ? filter.checked : true;
     if (onlyWait) rows = rows.filter(function (r) { return !(r.playing || r.players >= 2); });
     rows.sort(function (a, b) { return (a.playing - b.playing) || (a.code < b.code ? -1 : 1); });
-    var oc = $('onlineCount'); if (oc) oc.innerText = '在线房间 ' + Object.keys(lobbyMap).length;
+    var oc = $('onlineCount'); if (oc) oc.innerText = (typeof __tr === 'function' ? __tr('在线房间 ' + Object.keys(lobbyMap).length) : '在线房间 ' + Object.keys(lobbyMap).length);
     if (!rows.length) { box.innerHTML = '<div class="net-empty">还没有等待中的房间，创建一个吧</div>'; return; }
     box.innerHTML = rows.map(function (r) {
       var full = r.players >= 2 || r.playing;

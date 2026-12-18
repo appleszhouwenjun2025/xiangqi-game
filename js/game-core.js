@@ -1130,7 +1130,7 @@ function exportPGN() {
         searchDepth = parseInt(btn.dataset.depth, 10);
         searchTimeMs = parseInt(btn.dataset.time, 10);
         aiRandom = btn.dataset.random === '1';
-        diffBadge.textContent = `${btn.dataset.name} · 深度 ${searchDepth}`;
+        diffBadge.textContent = __tr(btn.dataset.name) + ' · ' + __tr('深度 ' + searchDepth);
       });
     });
 
