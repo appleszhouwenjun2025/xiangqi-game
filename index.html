@@ -8,6 +8,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/svg+xml" href="icon.svg">
 <link rel="apple-touch-icon" href="icon.svg">
+<link rel="stylesheet" href="glass/glass.css">
 <title>中国象棋 · 浏览器对弈</title>
 <style>
 * { box-sizing: border-box; user-select: none; }
@@ -707,6 +708,15 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
 <script src="js/search-client.js" defer></script>
 <script src="js/net.js" defer></script>
 <script src="js/game-core.js" defer></script>
+<!-- 青音液态玻璃 2.0.0（MIT, © 2026 Qyin24）：核心 / 光学 / 按钮 / 标签栏 / 轨道 / 滑块 / 开关 -->
+<script src="glass/core.js" defer></script>
+<script src="glass/optics.js" defer></script>
+<script src="glass/track.js" defer></script>
+<script src="glass/button.js" defer></script>
+<script src="glass/tabs.js" defer></script>
+<script src="glass/slider.js" defer></script>
+<script src="glass/switch.js" defer></script>
+<script src="js/glass-mount.js" defer></script>
 <!-- 其余面板 / 云端 / 增强层 / 二维码 / PWA 由 loader.js 首屏后按需串行加载 -->
 <script src="js/loader.js" defer></script>
 </body>

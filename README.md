@@ -30,8 +30,10 @@
 | `js/layer-v5.js` | 多语言 / 开局名称 / 知识库 / 段位 / 棋谱标注 / 列表窗口化 |
 | `js/layer-v6.js` | 房间二维码 / 断线保座重连 / 自动匹配 RPC 兜底 |
 | `js/qrcode.js` | MIT 二维码编码器库 |
+| `glass/` | 青音液态玻璃 2.0.0（MIT, © 2026 Qyin24）：弹簧 / 光学 / 按钮 / 标签栏 / 滑块 / 开关，源码与许可见 `glass/LICENSE-MIT` |
+| `js/glass-mount.js` | 玻璃挂载编排：自然融合配色，主操作常驻、次级按压显现，保留原生事件 / 键盘 / ARIA |
 | `js/pwa.js` | 注册 Service Worker |
-| `sw.js` | PWA 离线缓存（当前 `xq-v12`） |
+| `sw.js` | PWA 离线缓存（当前 `xq-v13`） |
 | `icon.svg` | PWA / 站点图标 |
 | `manifest.webmanifest` | PWA 清单 |
 | `tests/engine.test.js` | 引擎级回归测试（node，走法生成 / 将军 / FEN / 走子回退） |
