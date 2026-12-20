@@ -8,7 +8,6 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/svg+xml" href="icon.svg">
 <link rel="apple-touch-icon" href="icon.svg">
-<link rel="stylesheet" href="glass/glass.css">
 <title>中国象棋 · 浏览器对弈</title>
 <style>
 * { box-sizing: border-box; user-select: none; }
@@ -378,6 +377,66 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
 /* 隐私展开 */
 .privacy details{margin-top:4px}
 .privacy summary{cursor:pointer;font-weight:700;color:var(--accent-ink)}
+
+/* ===== 轻量磨砂玻璃（纯 CSS，无 WebGL / 无第三方运行时） ===== */
+:root{
+  --glass-panel: rgba(255,255,255,.68);
+  --glass-panel-soft: rgba(236,247,255,.55);
+  --glass-line: rgba(255,255,255,.72);
+  --glass-sheen: rgba(255,255,255,.30);
+  --glass-blur: blur(16px) saturate(150%);
+}
+/* 面板 / 容器：半透明磨砂，透出背景渐变 */
+.container{
+  background: var(--glass-panel);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  border: 1px solid var(--glass-line);
+}
+.board-wrapper,
+.control-group,
+.captured-box,
+.stats,
+.net-panel,
+.drawer,
+.modal-card{
+  background: var(--glass-panel-soft);
+  -webkit-backdrop-filter: blur(12px) saturate(140%);
+  backdrop-filter: blur(12px) saturate(140%);
+}
+/* 主按钮：保留品牌色，只加顶面高光与柔和投影 */
+.action-btn:not(.reset),
+.net-btn.pri,
+.status-box,
+.mobile-tabs button.active,
+.mini-btn.active,
+.difficulty-btn.active{
+  box-shadow: inset 0 1px 0 var(--glass-sheen), 0 6px 16px rgba(63,134,214,.20);
+}
+/* 浅色药丸：保留本色，叠加一层极淡磨砂 */
+.action-btn.reset,
+.difficulty-btn,
+.mini-btn,
+.net-btn:not(.pri),
+.replay-bar button,
+.mobile-tabs button{
+  background: rgba(255,255,255,.50);
+  -webkit-backdrop-filter: blur(8px) saturate(140%);
+  backdrop-filter: blur(8px) saturate(140%);
+}
+/* 暗色主题适配：磨砂压深，避免发白 */
+body[data-theme="dark"]{
+  --glass-panel: rgba(43,50,66,.74);
+  --glass-panel-soft: rgba(51,60,78,.62);
+  --glass-line: rgba(255,255,255,.12);
+  --glass-sheen: rgba(255,255,255,.12);
+}
+body[data-theme="dark"] .action-btn.reset,
+body[data-theme="dark"] .mini-btn,
+body[data-theme="dark"] .net-btn:not(.pri),
+body[data-theme="dark"] .mobile-tabs button{
+  background: rgba(61,71,89,.60);
+}
 </style>
 </head>
 <body>
@@ -708,15 +767,6 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
 <script src="js/search-client.js" defer></script>
 <script src="js/net.js" defer></script>
 <script src="js/game-core.js" defer></script>
-<!-- 青音液态玻璃 2.0.0（MIT, © 2026 Qyin24）：核心 / 光学 / 按钮 / 标签栏 / 轨道 / 滑块 / 开关 -->
-<script src="glass/core.js" defer></script>
-<script src="glass/optics.js" defer></script>
-<script src="glass/track.js" defer></script>
-<script src="glass/button.js" defer></script>
-<script src="glass/tabs.js" defer></script>
-<script src="glass/slider.js" defer></script>
-<script src="glass/switch.js" defer></script>
-<script src="js/glass-mount.js" defer></script>
 <!-- 其余面板 / 云端 / 增强层 / 二维码 / PWA 由 loader.js 首屏后按需串行加载 -->
 <script src="js/loader.js" defer></script>
 </body>
