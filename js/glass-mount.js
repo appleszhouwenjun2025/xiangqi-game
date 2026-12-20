@@ -17,10 +17,16 @@
     if (!G) return; // 玻璃脚本未加载时静默降级，不影响原页面
 
     G.configure({
-      reflection: 'soft',          // 自然融合：柔和反光
+      reflection: 'crystal',       // 高光/反光强度：subtle .29 / soft .56 / crystal 1
       appearance: 'persistent',    // 主操作常驻；次级按钮单独用 interaction
       theme: 'auto',
       quality: 'light',            // 关闭 WebGL 光学层，杜绝深色采样块
+      frost: 1,                    // 磨砂模糊 0–2（越大越糊）
+      opacity: 1.05,               // 镜片浓度 0–2（越大越实）
+      elasticity: 1.25,            // 按压回弹弹性 0–2（越大越 Q 弹）
+      stretch: 1.15,               // 按压拉伸形变 0–2（越大越扁鼓）
+      follow: 1.05,                // 指针跟随灵敏度 0.35–2
+      release: 0.95,               // 松开回弹 0.35–2（偏小更脆、偏大更柔）
       components: {
         button: { appearance: 'persistent' },
         tabs: { keyboard: true }

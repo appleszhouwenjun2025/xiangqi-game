@@ -33,7 +33,7 @@
 | `glass/` | 青音液态玻璃 2.0.0（MIT, © 2026 Qyin24）：弹簧 / 按压 / 按钮 / 标签栏 / 滑块 / 开关；WebGL 光学层已关闭（`quality:'light'`），仅用 CSS 磨砂与高光 |
 | `js/glass-mount.js` | 玻璃挂载编排：自然融合配色，主操作常驻、次级按压显现，保留原生事件 / 键盘 / ARIA |
 | `js/pwa.js` | 注册 Service Worker |
-| `sw.js` | PWA 离线缓存（当前 `xq-v14`） |
+| `sw.js` | PWA 离线缓存（当前 `xq-v15`） |
 | `icon.svg` | PWA / 站点图标 |
 | `manifest.webmanifest` | PWA 清单 |
 | `tests/engine.test.js` | 引擎级回归测试（node，走法生成 / 将军 / FEN / 走子回退） |
