@@ -1,6 +1,6 @@
 /*
  * 青音液态玻璃 2.0.0 接入层（MIT, © 2026 Qyin24，源码见 glass/ 目录与 LICENSE-MIT）
- * 搭配：1 · 自然融合 —— 主操作常驻柔和玻璃，次级 / 列表按钮按住才显现。
+ * 全局引用：页面所有按钮统一挂玻璃壳，主操作常驻，次级按钮按住才显现；动态控件由 MutationObserver 补挂。
  * 关键调整：不传 backdrop 且未内置 optics 模块，WebGL 深色采样不启用；
  * 仅保留 CSS 磨砂、边缘高光与弹簧按压回弹；不替换原有点击、键盘、表单与 ARIA 行为。
  */
@@ -33,24 +33,36 @@
       }
     });
 
-    function mountButtons(selector, opts) {
-      var els = document.querySelectorAll(selector);
-      Array.prototype.forEach.call(els, function (el) {
-        if (G.get(el)) return; // 已挂载则只更新配置，避免重复包壳
-        try { G.button(el, opts || {}); } catch (e) { /* 单个控件失败不影响其余 */ }
-      });
+    // 常驻玻璃的主操作（开局 / 撤回 / 复盘控制 / 联机主按钮 / 确认 / 再来一局）
+    var PERSISTENT = '.action-btn, #repPrev, #repNext, #repAuto, #netLobbyBtn, .net-btn.pri, #netAskYes, #endReplay, #endNew';
+
+    // 标签切换栏由 G.tabs 统一接管、聊天记录为只读流，均不单独包按钮壳
+    function skipped(el) {
+      return el.closest('.mobile-tabs') || el.closest('.net-chatlog');
     }
 
-    // 主操作：常驻柔和玻璃（开局 / 撤回 / 复盘控制 / 联机大厅 / 主按钮 / 确认）
-    mountButtons(
-      '.action-btn, #repPrev, #repNext, #repAuto, #netLobbyBtn, .net-btn.pri, #netAskYes, #endReplay, #endNew'
-    );
+    function mountButton(el) {
+      if (G.get(el) || skipped(el)) return;
+      var persistent = el.matches(PERSISTENT);
+      try { G.button(el, persistent ? {} : { appearance: 'interaction' }); } catch (e) { /* 单个控件降级为原生 */ }
+    }
 
-    // 次级 / 列表按钮：静止接近原样，按住才浮现一圈细光
-    mountButtons(
-      '.mini-btn, .difficulty-btn, .net-btn:not(.pri), .net-pref, .net-x, .net-ask button, .net-ask .yes, .net-ask .no, [data-q], .drawer-close, #netClose',
-      { appearance: 'interaction' }
-    );
+    function sweepButtons(root) {
+      var scope = root && root.querySelectorAll ? root : document;
+      var list = (root && root.matches && root.matches('button')) ? [root] : scope.querySelectorAll('button');
+      Array.prototype.forEach.call(list, mountButton);
+    }
+
+    // 全局引用：页面上所有按钮一次挂齐；主操作常驻，其余次级按钮按住才显现
+    sweepButtons(document);
+
+    // 动态插入的控件（联机列表 / 弹窗 / 棋谱抽屉 / 聊天气泡）自动补挂，rAF 合帧
+    var raf = 0;
+    var mo = new MutationObserver(function () {
+      if (raf) return;
+      raf = requestAnimationFrame(function () { raf = 0; sweepButtons(document); });
+    });
+    if (document.body) mo.observe(document.body, { childList: true, subtree: true });
 
     // 连续切换栏：移动端面板分组（沿用现有 active 类判定当前项）
     var tabsEl = document.querySelector('.mobile-tabs');
