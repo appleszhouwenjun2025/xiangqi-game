@@ -1,7 +1,7 @@
 /*
  * 青音液态玻璃 2.0.0 接入层（MIT, © 2026 Qyin24，源码见 glass/ 目录与 LICENSE-MIT）
  * 搭配：1 · 自然融合 —— 主操作常驻柔和玻璃，次级 / 列表按钮按住才显现。
- * 关键调整：quality:'light' 关闭 WebGL 光学采样（首版深色镜片的来源），
+ * 关键调整：不传 backdrop 且未内置 optics 模块，WebGL 深色采样不启用；
  * 仅保留 CSS 磨砂、边缘高光与弹簧按压回弹；不替换原有点击、键盘、表单与 ARIA 行为。
  */
 (function () {
@@ -19,14 +19,14 @@
     G.configure({
       reflection: 'crystal',       // 高光/反光强度：subtle .29 / soft .56 / crystal 1
       appearance: 'persistent',    // 主操作常驻；次级按钮单独用 interaction
-      theme: 'auto',
-      quality: 'light',            // 关闭 WebGL 光学层，杜绝深色采样块
+      theme: 'light',              // 固定浅色玻璃
+      quality: 'auto',             // 未传 backdrop 且无 optics 模块，不会启用 WebGL 深色采样
       frost: 1,                    // 磨砂模糊 0–2（越大越糊）
-      opacity: 1.05,               // 镜片浓度 0–2（越大越实）
-      elasticity: 1.25,            // 按压回弹弹性 0–2（越大越 Q 弹）
-      stretch: 1.15,               // 按压拉伸形变 0–2（越大越扁鼓）
-      follow: 1.05,                // 指针跟随灵敏度 0.35–2
-      release: 0.95,               // 松开回弹 0.35–2（偏小更脆、偏大更柔）
+      opacity: 1,                 // 镜片浓度 0–2（越大越实）
+      elasticity: 2,              // 按压回弹弹性 0–2（越大越 Q 弹）
+      stretch: 2,                 // 按压拉伸形变 0–2（越大越扁鼓）
+      follow: 2,                  // 指针跟随灵敏度 0.35–2
+      release: 2,                 // 松开回弹 0.35–2（偏小更脆、偏大更柔）
       components: {
         button: { appearance: 'persistent' },
         tabs: { keyboard: true }
