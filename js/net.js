@@ -106,13 +106,18 @@ var NET = (function () {
     return false;
   }
   function tryBroker(url, onSettled) {
-    var cl, ok = false, first = true;
+    var cl, ok = false, first = true, fails = 0, ended = false;
     try {
       cl = mqtt.connect(url, { clientId: cid, connectTimeout: 9000, reconnectPeriod: 6000, keepalive: 30, clean: true });
     } catch (e) { onSettled(false); return; }
     clients[url] = cl;
+    function dropSelf() {
+      if (ended) return; ended = true;
+      try { cl.end(true); } catch (e) {}
+      delete clients[url];
+    }
     cl.on('connect', function () {
-      ok = true; refreshConn();
+      ok = true; fails = 0; refreshConn();
       subscribeAll(LB, 0);
       if (room) {
         subscribeAll(RK + room, 1);
@@ -122,10 +127,14 @@ var NET = (function () {
       connCbs.splice(0).forEach(function (f) { f(null); });
       if (first) { first = false; onSettled(true); }
     });
-    cl.on('close', function () { refreshConn(); });
+    cl.on('close', function () {
+      if (!ok) { fails++; if (fails >= 3) dropSelf(); }
+      refreshConn();
+    });
     cl.on('offline', function () { refreshConn(); });
     cl.on('error', function () {
       if (!ok && first) { first = false; onSettled(false); }
+      if (!ok) { fails++; if (fails >= 3) dropSelf(); }
       refreshConn();
     });
     cl.on('message', onMsg);
@@ -143,7 +152,12 @@ var NET = (function () {
           pending--;
           if (okOne && !settled) { settled = true; connecting = false; refreshConn(); }
           if (pending === 0 && !settled) {
-            settled = true; connecting = false; setConn('fail');
+            settled = true; connecting = false;
+            Object.keys(clients).forEach(function (k) {
+              try { clients[k].end(true); } catch (e) {}
+              delete clients[k];
+            });
+            setConn('fail');
             connCbs.splice(0).forEach(function (f) { f(new Error('brokers failed')); });
           }
         });

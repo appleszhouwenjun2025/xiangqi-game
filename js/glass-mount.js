@@ -43,6 +43,7 @@
 
     function mountButton(el) {
       if (G.get(el) || skipped(el)) return;
+      if (el.disabled) return; // 禁用按钮保持原生，不挂玻璃按压壳
       var persistent = el.matches(PERSISTENT);
       try { G.button(el, persistent ? {} : { appearance: 'interaction' }); } catch (e) { /* 单个控件降级为原生 */ }
     }
