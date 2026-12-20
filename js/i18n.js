@@ -1,6 +1,7 @@
 /* 由 index.html 内联脚本自动切片生成；请勿手改头部，逻辑见原工程。 */
 
 window.addEventListener('error', e => {
+  if (/ResizeObserver loop/i.test(e.message || '')) return;
   const s = document.getElementById('statusBox');
   if (s) s.textContent = '⚠️ 出错：' + (e.message || e.error);
 });

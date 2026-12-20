@@ -5,9 +5,18 @@
   if (typeof window.XQ === 'undefined') return;
   const $ = id => document.getElementById(id);
 
-  // 全局异常兜底：记录到棋谱日志，避免静默失败
-  window.addEventListener('error', e => { try { window.XQ.appendLog('⚠️ 脚本异常：' + (e.message || '未知错误')); } catch (_) {} });
-  window.addEventListener('unhandledrejection', e => { try { window.XQ.appendLog('⚠️ 异步异常：' + (e.reason && e.reason.message || e.reason || '未知')); } catch (_) {} });
+  // 全局异常兜底：记录到棋谱日志，避免静默失败；过滤 ResizeObserver 良性循环警告
+  function benignError(msg) { return /ResizeObserver loop/i.test(String(msg || '')); }
+  window.addEventListener('error', e => {
+    var msg = e.message || '未知错误';
+    if (benignError(msg)) return;
+    try { window.XQ.appendLog('⚠️ 脚本异常：' + msg); } catch (_) {}
+  });
+  window.addEventListener('unhandledrejection', e => {
+    var msg = e.reason && e.reason.message || e.reason || '未知';
+    if (benignError(msg)) return;
+    try { window.XQ.appendLog('⚠️ 异步异常：' + msg); } catch (_) {}
+  });
 
   // 色盲配色
   const cbBtn = $('cbBtn');
