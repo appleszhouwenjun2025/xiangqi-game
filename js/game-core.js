@@ -1032,7 +1032,14 @@ function exportPGN() {
   });
   const coord = historyMoves.map((m, i) => `${i + 1}. ${sqLabel(m[0])}${sqLabel(m[1])}`);
   const text = `中国象棋对局\n共 ${historyMoves.length} 手\n\n【中文记谱】\n${cn.join('\n')}\n\n【坐标 UCCI】\n${coord.join(' ')}`;
-  try { navigator.clipboard.writeText(text); appendLog('📋 棋谱（中文记谱 + 坐标）已复制'); }
+  try {
+    var cp = navigator.clipboard && navigator.clipboard.writeText(text);
+    if (cp && typeof cp.then === 'function') {
+      cp.then(function () { appendLog('📋 棋谱（中文记谱 + 坐标）已复制'); }, function () { appendLog(text); });
+    } else {
+      appendLog('📋 棋谱（中文记谱 + 坐标）已复制');
+    }
+  }
   catch (e) { appendLog(text); }
   // 同时下载一份文本
   try {

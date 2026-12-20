@@ -70,7 +70,13 @@
       SB.shareCreate({ result: status, moves: los.length, note: '', los }, (err, id) => {
         if (err || !id) return;
         const link = location.origin + location.pathname + '?share=' + id;
-        try { navigator.clipboard.writeText(link); window.XQ.appendLog('🔗 分享链接已复制：' + link); }
+        try {
+          var cp = navigator.clipboard && navigator.clipboard.writeText(link);
+          if (cp && typeof cp.then === 'function') {
+            cp.then(function () { window.XQ.appendLog('🔗 分享链接已复制：' + link); },
+                   function () { window.XQ.appendLog('🔗 分享链接：' + link); });
+          } else { window.XQ.appendLog('🔗 分享链接已复制：' + link); }
+        }
         catch (e) { window.XQ.appendLog('🔗 分享链接：' + link); }
       });
     }

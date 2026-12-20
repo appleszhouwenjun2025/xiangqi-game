@@ -635,7 +635,11 @@ var NET = (function () {
     });
     var rf = $('netRefresh'); if (rf) rf.addEventListener('click', renderLobby);
     var cp = $('netCopy'); if (cp) cp.addEventListener('click', function () {
-      try { navigator.clipboard.writeText(room || ''); toastMsg('已复制房间码'); } catch (e) {}
+      try {
+        var p = navigator.clipboard && navigator.clipboard.writeText(room || '');
+        if (p && typeof p.then === 'function') p.then(function () { toastMsg('已复制房间码'); }, function () {});
+        else toastMsg('已复制房间码');
+      } catch (e) {}
     });
     var rs = $('netResign'); if (rs) rs.addEventListener('click', doResign);
     var lv = $('netLeave'); if (lv) lv.addEventListener('click', function () { leaveRoom(false); });
@@ -645,7 +649,11 @@ var NET = (function () {
     var iv = $('netInvite'); if (iv) iv.addEventListener('click', function () {
       var link = location.origin + location.pathname + '?room=' + (room || '');
       var text = room ? link : '房间码待生成';
-      try { navigator.clipboard.writeText(text); toastMsg('已复制邀请链接'); } catch (e) { toastMsg('邀请链接: ' + text); }
+      try {
+        var p = navigator.clipboard && navigator.clipboard.writeText(text);
+        if (p && typeof p.then === 'function') p.then(function () { toastMsg('已复制邀请链接'); }, function () { toastMsg('邀请链接: ' + text); });
+        else toastMsg('已复制邀请链接');
+      } catch (e) { toastMsg('邀请链接: ' + text); }
     });
     var fw = $('filterWaiting'); if (fw) fw.addEventListener('change', renderLobby);
     Array.prototype.forEach.call(document.querySelectorAll('[data-q]'), function (b) {
