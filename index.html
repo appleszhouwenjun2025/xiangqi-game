@@ -8,6 +8,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/svg+xml" href="icon.svg">
 <link rel="apple-touch-icon" href="icon.svg">
+<link rel="stylesheet" href="glass/glass.css">
 <title>中国象棋 · 浏览器对弈</title>
 <style>
 * { box-sizing: border-box; user-select: none; }
@@ -413,29 +414,12 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
 .difficulty-btn.active{
   box-shadow: inset 0 1px 0 var(--glass-sheen), 0 6px 16px rgba(63,134,214,.20);
 }
-/* 浅色药丸：保留本色，叠加一层极淡磨砂 */
-.action-btn.reset,
-.difficulty-btn,
-.mini-btn,
-.net-btn:not(.pri),
-.replay-bar button,
-.mobile-tabs button{
-  background: rgba(255,255,255,.50);
-  -webkit-backdrop-filter: blur(8px) saturate(140%);
-  backdrop-filter: blur(8px) saturate(140%);
-}
 /* 暗色主题适配：磨砂压深，避免发白 */
 body[data-theme="dark"]{
   --glass-panel: rgba(43,50,66,.74);
   --glass-panel-soft: rgba(51,60,78,.62);
   --glass-line: rgba(255,255,255,.12);
   --glass-sheen: rgba(255,255,255,.12);
-}
-body[data-theme="dark"] .action-btn.reset,
-body[data-theme="dark"] .mini-btn,
-body[data-theme="dark"] .net-btn:not(.pri),
-body[data-theme="dark"] .mobile-tabs button{
-  background: rgba(61,71,89,.60);
 }
 </style>
 </head>
@@ -767,6 +751,14 @@ body[data-theme="dark"] .mobile-tabs button{
 <script src="js/search-client.js" defer></script>
 <script src="js/net.js" defer></script>
 <script src="js/game-core.js" defer></script>
+<!-- 液态玻璃层：核心弹簧/按压 + 按钮/标签栏/滑块/开关（WebGL 光学层已关闭，仅用 CSS 磨砂与高光） -->
+<script src="glass/core.js" defer></script>
+<script src="glass/track.js" defer></script>
+<script src="glass/button.js" defer></script>
+<script src="glass/tabs.js" defer></script>
+<script src="glass/slider.js" defer></script>
+<script src="glass/switch.js" defer></script>
+<script src="js/glass-mount.js" defer></script>
 <!-- 其余面板 / 云端 / 增强层 / 二维码 / PWA 由 loader.js 首屏后按需串行加载 -->
 <script src="js/loader.js" defer></script>
 </body>
