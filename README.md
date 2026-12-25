@@ -33,7 +33,7 @@
 | `glass/` | 青音液态玻璃 2.0.0（MIT, © 2026 Qyin24）：弹簧 / 按压 / 按钮 / 标签栏 / 滑块 / 开关；WebGL 光学层已关闭（`quality:'light'`），仅用 CSS 磨砂与高光 |
 | `js/glass-mount.js` | 玻璃挂载编排：自然融合配色，主操作常驻、次级按压显现，保留原生事件 / 键盘 / ARIA |
 | `js/pwa.js` | 注册 Service Worker |
-| `sw.js` | PWA 离线缓存（当前 `xq-v20`） |
+| `sw.js` | PWA 离线缓存（当前 `xq-v21`） |
 | `icon.svg` | PWA / 站点图标 |
 | `manifest.webmanifest` | PWA 清单 |
 | `tests/engine.test.js` | 引擎级回归测试（node，走法生成 / 将军 / FEN / 走子回退） |
@@ -79,6 +79,14 @@ node tests/i18n.test.js
 - 云端对局 / 收藏 / 题库长列表从分批追加改为 `js/vlist.js` 真虚拟滚动：只渲染可视区（加缓冲）行，滚动高度用上下内边距撑出，DOM 规模与数据量解耦。
 - AI 深度搜索完整下沉到独立 Worker 文件 `js/search-worker.js`，主线程只收发消息；Worker 加载失败或超时仍回退主线程搜索。
 - 快速匹配调用 `match_player` RPC 时补传本地推导的段位 `p_tier`，与库内段位优先 + 评分接近排序对齐；SW 缓存版本升至 `xq-v11`。
+
+## v11 补全（计时钟 / 复盘自动播放 / 联机延迟 / 更新提示）
+
+- **对局计时钟**：设置区可选不限时 / 3 / 5 / 10 分钟，主动方倒计时，超时判负；新局或棋谱清空时自动重置，低用时标红。
+- **复盘自动播放**：补齐原本未绑定的「自动」按钮，速度三档（0.6s / 1s / 1.6s）；手动上一手 / 下一手 / 拖动进度条时自动暂停。
+- **联机延迟**：联机状态条展示心跳 ping 时延（ms）。
+- **退出房间二次确认**；Service Worker 新版本就绪后温和提示刷新生效。
+- 扩展层接口：`XQ` 补充 `viewIndex / historyLen / moveCount / spectator` 只读 getter，`NET` 补充 `latency()`；SW 缓存版本升至 `xq-v21`。
 
 ## 仍待后端 / 架构演进
 

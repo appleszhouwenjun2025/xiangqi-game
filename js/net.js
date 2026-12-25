@@ -691,6 +691,7 @@ var NET = (function () {
     requestDraw: requestDraw,
     isSpectator: function () { return isSpectator; },
     requestRestart: requestRestart,
+    latency: function () { return latencyMs; },
     openLobby: openLobby,
     joinRoom: joinRoom,
     leaveRoom: leaveRoom,
