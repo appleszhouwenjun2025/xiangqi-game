@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="theme-color" content="#2c5f92">
 <meta name="description" content="中国象棋：分级 AI、联机对弈、云端战绩与复盘（引擎 / 联机 / 云端 / 面板模块化拆分）">
 <link rel="manifest" href="manifest.webmanifest">
@@ -420,6 +420,87 @@ body[data-theme="dark"]{
   --glass-panel-soft: rgba(51,60,78,.62);
   --glass-line: rgba(255,255,255,.12);
   --glass-sheen: rgba(255,255,255,.12);
+}
+
+/* ===== 液态玻璃：输入 / 选择 / 卡片 / 条带统一磨砂 ===== */
+:root{
+  --glass-input: rgba(255,255,255,.55);
+  --glass-input-line: rgba(255,255,255,.7);
+  --glass-chip: rgba(255,255,255,.5);
+  --glass-blur-soft: blur(10px) saturate(140%);
+}
+body[data-theme="dark"]{
+  --glass-input: rgba(22,32,46,.55);
+  --glass-input-line: rgba(255,255,255,.14);
+  --glass-chip: rgba(255,255,255,.07);
+}
+.fen-wrap input,.net-joinwrap input,.net-chatrow input,.net-actions input,
+.mini-select,.xq-filter,select.mini-select{
+  background: var(--glass-input);
+  -webkit-backdrop-filter: var(--glass-blur-soft);
+  backdrop-filter: var(--glass-blur-soft);
+  border: 1px solid var(--glass-input-line);
+  color: var(--txt, var(--accent-ink));
+}
+.xq-card,.net-row,.recent-list,.captured-box,.xq-meta-row .chip,
+.net-chatlog,.onboard-hint{
+  background: var(--glass-chip);
+  -webkit-backdrop-filter: var(--glass-blur-soft);
+  backdrop-filter: var(--glass-blur-soft);
+  border: 1px solid var(--glass-line);
+}
+.mobile-tabs button{
+  background: var(--glass-chip);
+  -webkit-backdrop-filter: var(--glass-blur-soft);
+  backdrop-filter: var(--glass-blur-soft);
+  border: 1px solid var(--glass-input-line);
+}
+.xq-bottombar{
+  background: var(--glass-panel-soft);
+  -webkit-backdrop-filter: blur(16px) saturate(150%);
+  backdrop-filter: blur(16px) saturate(150%);
+  border-top: 1px solid var(--glass-line);
+}
+.xq-bottombar button{ background: var(--glass-input); border-color: var(--glass-input-line); }
+
+/* ===== 手机端适配 ===== */
+html,body{ overflow-x: hidden; }
+body{ -webkit-tap-highlight-color: transparent; }
+@media (max-width:900px){
+  body{
+    padding: 10px 10px calc(16px + env(safe-area-inset-bottom));
+    align-items: flex-start;
+    min-height: 100vh; min-height: 100dvh;
+  }
+  .container{
+    width: 100%; max-width: 640px;
+    padding: 14px 14px 86px;
+    border-radius: 26px; gap: 14px;
+    flex-direction: column; align-items: stretch;
+  }
+  .board-wrapper{ width: 100%; padding: 12px; gap: 10px; border-radius: 20px; }
+  .board-wrapper canvas{ width: 100%; height: auto; }
+  .sidebar{ width: 100%; max-width: 100%; }
+  .title{ font-size: 18px; }
+  .action-row,.captured-row,.cap-chips,.score-bar{ width: 100%; max-width: 100%; }
+  /* 复盘条窄屏换行：进度条独占一行 */
+  .replay-bar{ flex-wrap: wrap; row-gap: 8px; }
+  .replay-slider{ flex-basis: 100%; order: 3; min-width: 0; }
+  .net-panel{ width: 100%; max-width: 100%; max-height: 86vh; }
+  .drawer{ width: 100%; }
+}
+@media (max-width:640px){
+  .container{ padding: 12px 12px 86px; border-radius: 22px; }
+  .board-wrapper{ padding: 10px; }
+  .mini-btn,.difficulty-btn,.net-btn{ min-height: 44px; font-size: 12.5px; }
+  .action-btn{ min-height: 44px; font-size: 14px; }
+  .status-box{ font-size: 14px; min-height: 42px; }
+  .tool-row{ gap: 5px; }
+  .replay-pos{ flex: 0 0 64px; }
+  .net-actions{ gap: 6px; }
+  .net-joinwrap input{ width: 72px; }
+  .big-code{ font-size: 32px; letter-spacing: 6px; }
+  .title small{ font-size: 10.5px; }
 }
 </style>
 </head>
