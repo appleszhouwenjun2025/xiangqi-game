@@ -39,7 +39,7 @@
 | `tests/engine.test.js` | 引擎级回归测试（node，走法生成 / 将军 / FEN / 走子回退） |
 | `tests/sanity.js` | 棋规常量回归测试 |
 | `tests/i18n.test.js` | 多语言字典一致性回归（条目双语非空 / 关键文案在位） |
-| `supabase-schema.sql` ~ `v6` | 建表与迁移脚本，按版本顺序在 SQL Editor 执行 |
+| `supabase-schema.sql` ~ `v7` | 建表与迁移脚本，按版本顺序在 SQL Editor 执行（v7 已执行：GitHub OAuth 建档昵称兼容） |
 
 ## 测试
 
