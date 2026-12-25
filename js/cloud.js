@@ -245,9 +245,9 @@ var SB = (function () {
         p_duration_sec: opts.duration || null,
         p_opponent_rating: opts.opponentRating || null
       }).then(r => {
-        if (r.error) status('计分提交失败：' + r.error.message);
+        if (r.error) { enqueuePending('game', opts); status('计分已暂存，联网后补传'); }
         else status('☁️ 战绩已计入积分');
-      });
+      }).catch(() => { enqueuePending('game', opts); });
     });
   }
   function leaderboard(cb) {
@@ -368,8 +368,8 @@ var SB = (function () {
       if (err) return cb && cb(err);
       if (!currentUser()) return cb && cb(new Error('请先登录'));
       sb.rpc('save_preferences', { p_prefs: prefsSafe(prefs) })
-        .then(r => cb && cb(r.error))
-        .catch(e => cb && cb(e));
+        .then(r => { if (r.error) { enqueuePending('prefs', prefs); } cb && cb(r.error); })
+        .catch(e => { enqueuePending('prefs', prefs); cb && cb(e); });
     });
   }
   function loadPreferences(cb) {
@@ -415,19 +415,52 @@ var SB = (function () {
     if (el) el.textContent = msg;
   }
 
+  // ---- 离线补传队列：失败的战绩 / 偏好先入本地队列，联网 / 登录后重试 ----
+  const QKEY = 'xq-pending-queue';
+  function readQueue() { try { return JSON.parse(localStorage.getItem(QKEY) || '[]'); } catch (e) { return []; } }
+  function writeQueue(q) { try { localStorage.setItem(QKEY, JSON.stringify(q.slice(-20))); } catch (e) {} }
+  function enqueuePending(type, payload) { const q = readQueue(); q.push({ type, payload, at: Date.now() }); writeQueue(q); }
+  function flushPending() {
+    const q = readQueue(); if (!q.length) return;
+    getClient((err, sb) => {
+      if (err || !currentUser()) return;
+      let left = [], pending = q.length;
+      const done = () => { writeQueue(left); };
+      q.forEach(item => {
+        if (item.type === 'game') {
+          sb.rpc('submit_game', {
+            p_result: item.payload.result, p_mode: item.payload.mode || 'ai',
+            p_difficulty: item.payload.difficulty || null, p_moves: item.payload.moves || [],
+            p_opening: item.payload.opening || null, p_duration_sec: item.payload.duration || null,
+            p_opponent_rating: item.payload.opponentRating || null
+          }).then(r => { if (r.error) left.push(item); if (--pending === 0) done(); })
+            .catch(() => { left.push(item); if (--pending === 0) done(); });
+        } else if (item.type === 'prefs') {
+          sb.rpc('save_preferences', { p_prefs: prefsSafe(item.payload) })
+            .then(r => { if (r.error) left.push(item); if (--pending === 0) done(); })
+            .catch(() => { left.push(item); if (--pending === 0) done(); });
+        } else { if (--pending === 0) done(); }
+      });
+    });
+  }
+  function pendingCount() { return readQueue().length; }
+
   function refreshBadge() { status(configured() ? '已配置' : '未配置'); }
 
   return { configured, cloudPush, cloudPull, shareCreate, roomJoin, roomLeave, spectatorCount, setAllowSpectators, hostRoom, refreshRoom, markRoomFull, closeRoom, refreshBadge, uid,
     isAuthed, signIn, signUp, signInOAuth, signOut, getAccount, submitGame, leaderboard,
     saveCollection, listPuzzles, exportMyData, deleteMyData,
     listGames, listCollections, listAnnouncements, getShare, watchRoom, unwatchRoom,
-    saveDraft, loadDraft, clearDraft, matchPlayer, savePreferences, loadPreferences };
+    saveDraft, loadDraft, clearDraft, matchPlayer, savePreferences, loadPreferences,
+    flushPending, pendingCount };
 })();
 
 // 配置面板绑定
 (function () {
   if (typeof window.SB === 'undefined') return;
   const $ = id => document.getElementById(id);
+  // 恢复联网后补传暂存的战绩 / 偏好
+  window.addEventListener('online', () => { try { SB.flushPending(); } catch (e) {} });
   const push = $('sbPush'), pull = $('sbPull');
   if (push) push.addEventListener('click', () => SB.cloudPush());
   if (pull) pull.addEventListener('click', () => SB.cloudPull());
@@ -529,6 +562,7 @@ var SB = (function () {
     SB.signIn(e, p, err => {
       if (err) { window.XQ && XQ.appendLog('登录失败：' + authMsg(err)); return; }
       window.XQ && XQ.appendLog('✅ 登录成功'); refreshAccount();
+      try { SB.flushPending(); } catch (e) {}
     });
   });
   if ($('sbSignup')) $('sbSignup').addEventListener('click', () => {

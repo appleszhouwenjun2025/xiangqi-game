@@ -33,7 +33,7 @@
 | `glass/` | 青音液态玻璃 2.0.0（MIT, © 2026 Qyin24）：弹簧 / 按压 / 按钮 / 标签栏 / 滑块 / 开关；WebGL 光学层已关闭（`quality:'light'`），仅用 CSS 磨砂与高光 |
 | `js/glass-mount.js` | 玻璃挂载编排：自然融合配色，主操作常驻、次级按压显现，保留原生事件 / 键盘 / ARIA |
 | `js/pwa.js` | 注册 Service Worker |
-| `sw.js` | PWA 离线缓存（当前 `xq-v21`） |
+| `sw.js` | PWA 离线缓存（当前 `xq-v22`） |
 | `icon.svg` | PWA / 站点图标 |
 | `manifest.webmanifest` | PWA 清单 |
 | `tests/engine.test.js` | 引擎级回归测试（node，走法生成 / 将军 / FEN / 走子回退） |
@@ -86,7 +86,9 @@ node tests/i18n.test.js
 - **复盘自动播放**：补齐原本未绑定的「自动」按钮，速度三档（0.6s / 1s / 1.6s）；手动上一手 / 下一手 / 拖动进度条时自动暂停。
 - **联机延迟**：联机状态条展示心跳 ping 时延（ms）。
 - **退出房间二次确认**；Service Worker 新版本就绪后温和提示刷新生效。
-- 扩展层接口：`XQ` 补充 `viewIndex / historyLen / moveCount / spectator` 只读 getter，`NET` 补充 `latency()`；SW 缓存版本升至 `xq-v21`。
+- **音效分项开关**：走子 / 吃子 / 将军 / 胜负可分别开关，总开关关闭时禁用分项；偏好本地持久化。
+- **离线补传队列**：战绩 / 偏好提交失败先入本地队列，登录成功或恢复联网后自动重试，队列上限 20 条。
+- 扩展层接口：`XQ` 补充 `viewIndex / historyLen / moveCount / spectator / getSoundCfg / setSoundCategory`，`NET` 补充 `latency()`；SW 缓存版本升至 `xq-v22`。
 
 ## 仍待后端 / 架构演进
 

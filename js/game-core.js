@@ -273,7 +273,16 @@ const STATE_IDLE = 0, STATE_SELECTED = 1;
 let interactionState = STATE_IDLE;
 let logEntries = [];
 let onlineOver = false, onlineResigned = false;
-let soundOn = false, handicap = 0, themeName = 'wood';
+let handicap = 0, themeName = 'wood';
+let soundCfg = loadSoundCfg();
+function loadSoundCfg() {
+  try {
+    const c = JSON.parse(localStorage.getItem('xq-sound-cfg') || 'null');
+    if (c) return Object.assign({ on: false, move: true, capture: true, check: true, win: true }, c);
+  } catch (e) {}
+  return { on: false, move: true, capture: true, check: true, win: true };
+}
+function saveSoundCfg() { try { localStorage.setItem('xq-sound-cfg', JSON.stringify(soundCfg)); } catch (e) {} }
 let historyMoves = [];
 let moveTimes = [];
 let viewIndex = -1;
@@ -373,7 +382,9 @@ function vibrate(ms) { try { if (navigator.vibrate) navigator.vibrate(ms); } cat
 // ---------- 音效（WebAudio 轻提示，默认关） ----------
 let audioCtx = null;
 function sound(kind) {
-  if (!soundOn) return;
+  if (!soundCfg.on) return;
+  const sndMap = { move: 'move', capture: 'capture', check: 'check', win: 'win', bad: 'move' };
+  if (!soundCfg[sndMap[kind] || 'move']) return;
   try {
     audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
     const o = audioCtx.createOscillator(), g = audioCtx.createGain();
@@ -1081,6 +1092,8 @@ function exportPGN() {
       applyLocalMode, netOn, recordResult, setStatus, appendLog, activeSide,
       moveReason,
       get noCapturePlies() { return pliesNoCapture; },
+      getSoundCfg() { return soundCfg; },
+      setSoundCategory(k, v) { if (k in soundCfg) { soundCfg[k] = !!v; saveSoundCfg(); } },
       setPlayerSide(s) { playerSide = s; },
       setPerspective(f) { board.flipped = f; refreshBoard(); },
       setAiStyle(v) { aiStyle = v; },
@@ -1154,9 +1167,10 @@ function exportPGN() {
       });
     });
     document.getElementById('soundToggle').addEventListener('click', () => {
-      soundOn = !soundOn;
-      document.getElementById('soundBadge').textContent = soundOn ? '音效 开' : '音效 关';
-      if (soundOn) sound('move');
+      soundCfg.on = !soundCfg.on;
+      saveSoundCfg();
+      document.getElementById('soundBadge').textContent = soundCfg.on ? '音效 开' : '音效 关';
+      if (soundCfg.on) sound('move');
     });
     const animSel = document.getElementById('animSel');
     if (animSel) animSel.addEventListener('change', () => document.body.classList.toggle('no-anim', animSel.value === '0'));

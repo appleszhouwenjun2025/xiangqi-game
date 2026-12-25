@@ -118,6 +118,32 @@
   clockTimer = setInterval(tickClock, 1000);
 
   /* ======================================================================
+     1b. 音效分项开关（走子 / 吃子 / 将军 / 胜负；总开关关闭时禁用）
+  ====================================================================== */
+  const soundRow = document.createElement('div');
+  soundRow.className = 'tool-row';
+  const SOUND_ITEMS = [['move', '走子'], ['capture', '吃子'], ['check', '将军'], ['win', '胜负']];
+  const soundBoxes = [];
+  function renderSoundToggles() {
+    const E = xq(); if (!E) return;
+    const cfg = E.getSoundCfg ? E.getSoundCfg() : { on: true, move: true, capture: true, check: true, win: true };
+    soundBoxes.forEach(b => { b.disabled = !cfg.on; b.checked = !!cfg[b.dataset.k]; });
+  }
+  SOUND_ITEMS.forEach(([k, label]) => {
+    const lab = document.createElement('label');
+    lab.className = 'mini-btn';
+    const cb = document.createElement('input');
+    cb.type = 'checkbox'; cb.dataset.k = k;
+    cb.addEventListener('change', () => { const E = xq(); if (E && E.setSoundCategory) E.setSoundCategory(k, cb.checked); });
+    lab.appendChild(cb); lab.appendChild(document.createTextNode(' ' + tr(label)));
+    soundRow.appendChild(lab); soundBoxes.push(cb);
+  });
+  if (settingsGroup) settingsGroup.appendChild(soundRow);
+  const soundToggle = $('soundToggle');
+  if (soundToggle) soundToggle.addEventListener('click', () => setTimeout(renderSoundToggles, 0));
+  renderSoundToggles();
+
+  /* ======================================================================
      2. 复盘自动播放 + 速度档位（repAuto 原为未绑定按钮，此处补齐）
   ====================================================================== */
   const repAuto = $('repAuto');
