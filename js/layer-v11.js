@@ -59,8 +59,9 @@
     return String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
   }
   function renderClock(active) {
-    clkRed.textContent = tr('🔴 红方 ') + fmt(remaining[0]);
-    clkBlack.textContent = tr('⚫ 黑方 ') + fmt(remaining[1]);
+    const label = side => clockCtl === 0 ? '不限时' : fmt(remaining[side]);
+    clkRed.textContent = tr('🔴 红方 ') + label(0);
+    clkBlack.textContent = tr('⚫ 黑方 ') + label(1);
     clkRed.classList.toggle('adv-r', active === 0 && remaining[0] <= 30);
     clkBlack.classList.toggle('adv-b', active === 1 && remaining[1] <= 30);
     clkRed.classList.toggle('even', active !== 0);
@@ -122,6 +123,7 @@
   const repAuto = $('repAuto');
   const repBar = document.querySelector('.replay-bar');
   const repSpeed = document.createElement('select');
+  repSpeed.id = 'repSpeed';
   repSpeed.className = 'mini-select';
   repSpeed.title = '自动播放速度';
   repSpeed.setAttribute('aria-label', '复盘自动播放速度');
