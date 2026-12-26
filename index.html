@@ -502,6 +502,90 @@ body{ -webkit-tap-highlight-color: transparent; }
   .big-code{ font-size: 32px; letter-spacing: 6px; }
   .title small{ font-size: 10.5px; }
 }
+
+/* ============ v12 UI 体系层（90 项 UI 建议） ============ */
+:root{
+  --r-sm:8px; --r-md:12px; --r-lg:16px; --r-xl:24px;
+  --shadow-float:0 6px 16px rgba(63,134,214,.16);
+  --shadow-hover:0 10px 24px rgba(63,134,214,.22);
+  --shadow-pop:0 24px 60px rgba(30,70,120,.35);
+  --txt-title:#25405c; --txt-body:#33526f; --txt-muted:#6f93b4;
+  --danger:#c0392b; --danger-bg:#fdecea; --danger-line:#e8b4ae;
+}
+/* 文字层级：标题 / 正文 / 辅助 */
+.title{color:var(--txt-title)}
+.credit,.privacy,.net-meta,.net-note,.online-count{color:var(--txt-muted)}
+.stats,.recent-list,.xq-card-d,.net-seats{color:var(--txt-body)}
+
+/* 圆角统一分档 */
+.control-group,.xq-card,.net-row{border-radius:var(--r-lg)}
+.mini-btn,.net-btn,.mini-select,.xq-filter,.captured-box,.stats{border-radius:var(--r-md)}
+.action-btn,.status-box{border-radius:var(--r-xl)}
+
+/* 阴影分层：浮起 / 悬浮 / 弹层 */
+.container{box-shadow:var(--shadow-float)}
+.control-group:hover,.xq-card:hover{box-shadow:var(--shadow-hover)}
+.net-panel,.modal-card,.drawer{box-shadow:var(--shadow-pop)}
+
+/* 玻璃质感三档：通透 / 标准 / 磨砂 */
+body[data-glass="clear"]{--glass-panel:rgba(255,255,255,.82);--glass-panel-soft:rgba(236,247,255,.74);--glass-blur:blur(8px) saturate(140%)}
+body[data-glass="frost"]{--glass-panel:rgba(255,255,255,.5);--glass-panel-soft:rgba(230,242,252,.42);--glass-blur:blur(22px) saturate(130%)}
+body[data-theme="dark"][data-glass="clear"]{--glass-panel:rgba(43,50,66,.86);--glass-panel-soft:rgba(51,60,78,.78)}
+body[data-theme="dark"][data-glass="frost"]{--glass-panel:rgba(38,45,60,.55);--glass-panel-soft:rgba(44,52,68,.45)}
+
+/* 背景纹理：网格 / 柔光斑 */
+body[data-bgtex="grid"]{background-image:linear-gradient(rgba(120,160,210,.12) 1px,transparent 1px),linear-gradient(90deg,rgba(120,160,210,.12) 1px,transparent 1px);background-size:26px 26px}
+body[data-bgtex="glow"]{background:radial-gradient(900px 500px at 20% 0%,rgba(120,200,255,.35),transparent 60%),radial-gradient(800px 500px at 90% 100%,rgba(180,150,255,.25),transparent 60%),#eef6ff}
+
+/* 危险操作按钮（警示色，与普通按钮区分） */
+.mini-btn.danger,.difficulty-btn.danger{background:var(--danger-bg)!important;color:var(--danger)!important;border-color:var(--danger-line)!important}
+.mini-btn.danger:active,.difficulty-btn.danger:active{background:var(--danger-line)}
+
+/* 高对比：去磨砂改实色、边框加粗 */
+body.high-contrast .container,body.high-contrast .board-wrapper,body.high-contrast .control-group,
+body.high-contrast .captured-box,body.high-contrast .stats,body.high-contrast .net-panel,
+body.high-contrast .drawer,body.high-contrast .modal-card{ -webkit-backdrop-filter:none;backdrop-filter:none }
+body.high-contrast .control-group,body.high-contrast .captured-box,body.high-contrast .stats{background:#fff;border-width:2px}
+
+/* 弹窗主次按钮：主按钮靠右 */
+.modal-actions{flex-direction:row-reverse}
+.modal-actions .net-btn.pri{order:1}
+
+/* 长列表分组标题吸顶 */
+#cloudList .xq-card-t{position:sticky;top:0;z-index:1}
+
+/* 棋盘将军呼吸边框 */
+.board-wrapper.check-alert{animation:check-pulse 1s infinite;border-color:var(--danger)!important}
+@keyframes check-pulse{0%,100%{box-shadow:0 0 0 0 rgba(192,57,43,.35)}50%{box-shadow:0 0 0 6px rgba(192,57,43,0)}}
+
+/* 左撇子镜像：仅翻转棋盘 */
+body[data-mirror="1"] #boardCanvas{transform:scaleX(-1)}
+
+/* 骨架屏加载占位 */
+.skeleton{position:relative;overflow:hidden;background:#eef4ff;border-radius:var(--r-md)}
+.skeleton::after{content:"";position:absolute;inset:0;transform:translateX(-100%);background:linear-gradient(90deg,transparent,rgba(255,255,255,.6),transparent);animation:shimmer 1.2s infinite}
+@keyframes shimmer{to{transform:translateX(100%)}}
+
+/* 错误态重试按钮 */
+.xq-retry{margin-top:6px;border:1px solid var(--line);background:var(--glass-input,#fff);border-radius:var(--r-md);padding:7px 14px;font-weight:700;color:var(--accent);cursor:pointer;font-family:inherit}
+
+/* 列表 / 抽屉惯性滚动 */
+.drawer-body,#cloudList,#recentList,.think-box,.net-list,.net-chatlog{overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+
+/* 触屏设备隐藏悬停 tooltip */
+@media (hover:none){ [title]::after{display:none!important} }
+
+/* 移动端聊天框吸附底部，键盘弹起时避让 */
+@media(max-width:900px){ .net-chatrow{position:sticky;bottom:0;z-index:5} }
+
+/* 棋谱记录可折叠 */
+.think-box.collapsed{max-height:44px;padding:8px 12px}
+
+/* 战绩数字突出 */
+.stats b,.xq-card-t{font-size:14px}
+/* 子力对比条加粗 */
+.score-bar{height:10px}
+.xq-meta-row .chip{font-weight:700}
 </style>
 </head>
 <body>

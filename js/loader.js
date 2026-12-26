@@ -16,6 +16,7 @@
     'js/qrcode.js',
     'js/layer-v6.js',
     'js/layer-v11.js',
+    'js/layer-v12-ui.js',
     'js/pwa.js'
   ];
 

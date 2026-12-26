@@ -39,6 +39,8 @@ class BoardRenderer {
     this.fontFamily = 'KaiTi';
     this.lineWidth = 1.2;
     this.colorblind = false;
+    this.markerStyle = 'dot';   // dot | ring | arrow
+    this.lineColor = null;      // 自定义网格线色，null 跟随主题
     this.winnerSq = -1;
     this.cursorSq = -1;     // 键盘光标位置
     this._staticCv = null;   // 静态层离屏缓存（网格 / 河界 / 边线标注）
@@ -50,7 +52,7 @@ class BoardRenderer {
     sctx.fillRect(0, 0, w, h);
     if (this.bgImg && this.bgImg.complete) sctx.drawImage(this.bgImg, 0, 0, w, h);
 
-    sctx.strokeStyle = T.line; sctx.lineWidth = this.lineWidth;
+    sctx.strokeStyle = this.lineColor || T.line; sctx.lineWidth = this.lineWidth;
     for (let r = 0; r < ROWS; r++) {
       const y = PAD + r * CELL;
       sctx.beginPath(); sctx.moveTo(PAD, y); sctx.lineTo(PAD + 8 * CELL, y); sctx.stroke();
@@ -93,7 +95,7 @@ class BoardRenderer {
   }
   ensureStatic() {
     const sig = [this.theme.bg, this.theme.line, this.theme.label, this.flipped ? 1 : 0,
-      this.bgImg && this.bgImg.complete ? 1 : 0, this.lineWidth].join('|');
+      this.bgImg && this.bgImg.complete ? 1 : 0, this.lineWidth, this.lineColor].join('|');
     if (this._staticCv && this._staticSig === sig) return;
     if (!this._staticCv) this._staticCv = document.createElement('canvas');
     this._staticCv.width = this.canvas.width;
@@ -173,7 +175,7 @@ class BoardRenderer {
     // 合法落点：空位绿点，可吃目标红圈
     for (const t of this.legalTargets) {
       if (this.boardData[t] !== NO_PIECE) this._captureRing(t);
-      else this._dot(t, 'rgba(40,150,80,.55)', true);
+      else this._mark(t);
     }
     for (const t of this.evasionTargets) this._dot(t, 'rgba(210,60,60,.55)', false);
 
@@ -209,6 +211,24 @@ class BoardRenderer {
     if (this.drag) {
       const pc = this.boardData[this.drag.sq];
       if (pc) this._drawPieceAt(this.drag.x, this.drag.y, pc, 0.92);
+    }
+  }
+  _mark(sq) {
+    const { x, y } = this.sqToCanvas(sq);
+    const ctx = this.ctx;
+    if (this.markerStyle === 'ring') {
+      ctx.beginPath(); ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(40,150,80,.85)';
+      ctx.arc(x, y, PR - 5, 0, Math.PI * 2); ctx.stroke();
+    } else if (this.markerStyle === 'arrow') {
+      ctx.fillStyle = 'rgba(40,150,80,.9)';
+      const r = 10;
+      ctx.beginPath();
+      ctx.moveTo(x, y - r);
+      ctx.lineTo(x - r * 0.7, y + r * 0.6);
+      ctx.lineTo(x + r * 0.7, y + r * 0.6);
+      ctx.closePath(); ctx.fill();
+    } else {
+      this._dot(sq, 'rgba(40,150,80,.55)', true);
     }
   }
   _dot(sq, color, hollow) {
@@ -249,6 +269,12 @@ class BoardRenderer {
     ctx.lineWidth = 2; ctx.strokeStyle = isRed ? inkRed : inkDark; ctx.stroke();
     ctx.beginPath(); ctx.arc(x, y, r - 4, 0, Math.PI * 2);
     ctx.lineWidth = 1; ctx.strokeStyle = isRed ? inkRed : inkDark; ctx.stroke();
+    if (this.colorblind) {
+      // 形状辅助区分：红方顶部小方块，黑方无标记（不只靠颜色）
+      ctx.fillStyle = isRed ? inkRed : inkDark;
+      if (isRed) { ctx.fillRect(x - 3, y - r + 4, 6, 6); }
+      else { ctx.beginPath(); ctx.arc(x, y - r + 7, 3, 0, Math.PI * 2); ctx.fill(); }
+    }
     ctx.font = 'bold 22px "' + this.fontFamily + '", "KaiTi", "STKaiti", "SimSun", serif';
     ctx.fillStyle = isRed ? inkRed : inkDark;
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
@@ -1099,6 +1125,8 @@ function exportPGN() {
       setAiStyle(v) { aiStyle = v; },
       setColorblind(v) { board.colorblind = !!v; board.draw(); },
       setGridWidth(w) { board.lineWidth = parseFloat(w) || 1.2; board.draw(); },
+      setMarkerStyle(v) { board.markerStyle = v || 'dot'; board.draw(); },
+      setLineColor(v) { board.lineColor = v || null; board.draw(); },
       setWinner(sq) { board.winnerSq = sq; board.draw(); },
       replayTo(k) { viewIndex = k; renderSnapshot(k); updateReplayBar(); },
       replayNext, replayPrev,

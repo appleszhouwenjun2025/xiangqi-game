@@ -33,7 +33,7 @@
 | `glass/` | 青音液态玻璃 2.0.0（MIT, © 2026 Qyin24）：弹簧 / 按压 / 按钮 / 标签栏 / 滑块 / 开关；WebGL 光学层已关闭（`quality:'light'`），仅用 CSS 磨砂与高光 |
 | `js/glass-mount.js` | 玻璃挂载编排：自然融合配色，主操作常驻、次级按压显现，保留原生事件 / 键盘 / ARIA |
 | `js/pwa.js` | 注册 Service Worker |
-| `sw.js` | PWA 离线缓存（当前 `xq-v23`） |
+| `sw.js` | PWA 离线缓存（当前 `xq-v24`） |
 | `icon.svg` | PWA / 站点图标 |
 | `manifest.webmanifest` | PWA 清单 |
 | `tests/engine.test.js` | 引擎级回归测试（node，走法生成 / 将军 / FEN / 走子回退） |
@@ -89,6 +89,7 @@ node tests/i18n.test.js
 - **音效分项开关**：走子 / 吃子 / 将军 / 胜负可分别开关，总开关关闭时禁用分项；偏好本地持久化。
 - **离线补传队列**：战绩 / 偏好提交失败先入本地队列，登录成功或恢复联网后自动重试，队列上限 20 条。
 - 扩展层接口：`XQ` 补充 `viewIndex / historyLen / moveCount / spectator / getSoundCfg / setSoundCategory`，`NET` 补充 `latency()`；SW 缓存版本升至 `xq-v22`。
+- v12 UI 体系层：玻璃质感三档 / 背景纹理 / 落点标记样式 / 网格线色 / 主题跟随系统 / 左撇子镜像 / 危险按钮警示色 / 骨架屏 / 棋谱折叠 / 将军呼吸边框 / 复制与离线反馈；新偏好键 `xq-glass / xq-bgtex / xq-marker / xq-linecolor / xq-thememode / xq-mirror / xq-hint-closed`；SW 缓存版本升至 `xq-v24`。
 
 ## 仍待后端 / 架构演进
 
