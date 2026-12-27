@@ -1,4 +1,4 @@
-const CACHE = 'xq-v25';
+const CACHE = 'xq-v26';
 
 self.addEventListener('install', () => {
   self.skipWaiting();

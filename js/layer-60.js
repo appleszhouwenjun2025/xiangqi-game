@@ -164,7 +164,30 @@
   /* ======================================================================
      批次2 AI 与教学
   ====================================================================== */
-  /* 6. AI 每步解说开关（教学模式） */
+  /* 6. AI 每步解说开关（教学模式）：解说以浮动弹窗卡片呈现，不再埋入棋谱记录 */
+  let commentEl=null, commentTimer=0;
+  function hideComment(){ if(commentEl) commentEl.classList.remove('show'); }
+  function showComment(note){
+    try{
+      if(!commentEl){
+        commentEl=document.createElement('div');
+        commentEl.className='xq-comment';
+        commentEl.setAttribute('role','status');
+        commentEl.setAttribute('aria-live','polite');
+        const ico=document.createElement('span'); ico.className='xq-comment-ico'; ico.textContent='💬';
+        const txt=document.createElement('span'); txt.className='xq-comment-txt';
+        const x=document.createElement('button'); x.className='xq-comment-x'; x.textContent='✕';
+        x.setAttribute('aria-label','关闭解说');
+        x.addEventListener('click',hideComment);
+        commentEl.append(ico,txt,x);
+        document.body.appendChild(commentEl);
+      }
+      commentEl.querySelector('.xq-comment-txt').textContent=note;
+      commentEl.classList.add('show');
+      clearTimeout(commentTimer);
+      commentTimer=setTimeout(hideComment,4600);
+    }catch(e){ /* 弹窗降级为日志 */ const E=xq(); if(E) E.appendLog('💬 解说：'+note); }
+  }
   function commentaryNote(){
     const E=xq(); if(!E||!E.engine) return;
     if(!pref.commentary) return;
@@ -177,7 +200,7 @@
     else if(/兵|卒/.test(last)) note='♟ 兵卒推进，关注侧翼压制。';
     else note='🧭 常规推进，可观察对方阵型漏洞。';
     const box=$('logBox');
-    if(box && box.dataset.lastNote!==last){ box.dataset.lastNote=last; E.appendLog('💬 解说：'+note); }
+    if(box && box.dataset.lastNote!==last){ box.dataset.lastNote=last; showComment(note); }
   }
   setInterval(commentaryNote, 800);
 

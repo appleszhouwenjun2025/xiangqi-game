@@ -764,6 +764,25 @@ body[data-theme="dark"] .tint-play{color:#F09A90}
 .xq-card button{background:var(--mc-secondary)}
 /* 黑方棋子段保持深灰，不跟随浅色文字 */
 #scoreBlack{background:#2B3A4A}
+
+/* AI 解说弹窗：浮动镀铬卡片，弹簧淡入，自动隐去 */
+.xq-comment{
+  position:fixed; left:50%; top:14%; z-index:450;
+  max-width:min(420px,86vw);
+  background:var(--mc-container); border:1px solid var(--mc-hair);
+  border-radius:var(--mc-r-section); padding:13px 14px;
+  box-shadow:var(--mc-shadow-pop);
+  -webkit-backdrop-filter:blur(20px) saturate(150%); backdrop-filter:blur(20px) saturate(150%);
+  display:flex; gap:10px; align-items:flex-start;
+  opacity:0; pointer-events:none;
+  transform:translate(-50%,-12px) scale(.96);
+  transition:opacity .22s ease, transform .28s var(--mc-spring-press);
+}
+.xq-comment.show{opacity:1; transform:translate(-50%,0) scale(1); pointer-events:auto}
+.xq-comment .xq-comment-ico{flex:0 0 22px; font-size:15px; line-height:1.6}
+.xq-comment .xq-comment-txt{flex:1; min-width:0; font-size:13.5px; line-height:1.6; color:var(--mc-label)}
+.xq-comment .xq-comment-x{flex:0 0 auto; border:none; background:none; color:var(--mc-secondary-label); cursor:pointer; font-size:15px; padding:2px 4px; line-height:1.4}
+@media(max-width:640px){ .xq-comment{top:auto; bottom:calc(96px + env(safe-area-inset-bottom))} }
 </style>
 </head>
 <body>
