@@ -586,6 +586,184 @@ body[data-mirror="1"] #boardCanvas{transform:scaleX(-1)}
 /* 子力对比条加粗 */
 .score-bar{height:10px}
 .xq-meta-row .chip{font-weight:700}
+
+/* ============ Mochi 设计语言覆盖层（参照 feice11/mochi-compose） ============
+   移植：M3 Expressive 分组色板 · G2 连续圆角 · 弹簧按压 · 实色分组表面 ·
+   仅浮动镀铬（弹层/抽屉/底栏/标签栏/Toast）保留玻璃；身体卡片去装饰玻璃与重投影。 */
+:root{
+  --mc-canvas:#F2F3F7; --mc-container:#FFFFFF; --mc-secondary:#F2F2F7;
+  --mc-label:#1C1C1E; --mc-secondary-label:#6E6E73; --mc-hair:rgba(60,60,67,.12);
+  --mc-accent:#2B6A5A; --mc-accent-ink:#FFFFFF; --mc-accent-soft:#E4F0EC;
+  --mc-danger:#C0392B;
+  --mc-r-card:28px; --mc-r-section:26px; --mc-r-control:16px; --mc-r-capsule:999px;
+  --mc-spring-press:cubic-bezier(.34,.66,.36,1);
+  --mc-shadow-float:0 12px 32px rgba(24,42,38,.14);
+  --mc-shadow-pop:0 24px 60px rgba(18,34,30,.30);
+  --qg-accent:var(--mc-accent);
+  /* 映射既有令牌，旧组件自动跟随新色板 */
+  --panel:var(--mc-secondary); --card:var(--mc-container); --line:var(--mc-hair);
+  --txt:var(--mc-label); --muted:var(--mc-secondary-label);
+  --accent:var(--mc-accent); --accent-ink:var(--mc-accent-ink); --red:var(--mc-danger);
+}
+body[data-theme="dark"]{
+  --mc-canvas:#0F1013; --mc-container:#1C1D20; --mc-secondary:#2C2D31;
+  --mc-label:#F2F2F7; --mc-secondary-label:#98989F; --mc-hair:rgba(255,255,255,.14);
+  --mc-accent:#4CA98C; --mc-accent-soft:rgba(76,169,140,.16);
+}
+/* 画布：实色分组底，去除装饰性渐变/网格纹理 */
+body{background:var(--mc-canvas);color:var(--mc-label)}
+body[data-bgtex="grid"],body[data-bgtex="glow"]{background-image:none;background:var(--mc-canvas)}
+
+/* 应用外壳：单层实色容器，柔和浮起投影 */
+.container{
+  background:var(--mc-container);border:1px solid var(--mc-hair);
+  border-bottom:1px solid var(--mc-hair);
+  border-radius:var(--mc-r-card);box-shadow:var(--mc-shadow-float);
+  -webkit-backdrop-filter:none;backdrop-filter:none;
+}
+/* 棋盘托板：次级分组面 */
+.board-wrapper{
+  background:var(--mc-secondary);border:1px solid var(--mc-hair);
+  border-radius:var(--mc-r-section);box-shadow:none;
+}
+canvas{box-shadow:0 0 0 1px var(--mc-hair)}
+.sidebar{color:var(--mc-label)}
+.title{font-size:28px;font-weight:700;letter-spacing:-.01em;color:var(--mc-label);text-shadow:none}
+.title small{color:var(--mc-secondary-label);font-weight:500}
+
+/* 分组列表：实色次级面 + hairline 分隔，半径 26 */
+.control-group{
+  background:var(--mc-secondary);border:1px solid var(--mc-hair);
+  border-radius:var(--mc-r-section);box-shadow:none;padding:6px 14px 12px;
+}
+.control-group.active-group{background:var(--mc-accent-soft);border-color:color-mix(in srgb,var(--mc-accent) 30%,transparent)}
+.control-group .group-head{color:var(--mc-label);font-weight:700}
+.control-group .group-body > div + div{border-top:1px solid var(--mc-hair);padding-top:8px;margin-top:2px}
+/* 分组语义色条（恢复被 border 简写覆盖的左侧色条） */
+#sideGroup,#diffGroup{border-left:3px solid var(--mc-danger)}
+#toolGroup,#dataGroup{border-left:3px solid var(--mc-accent)}
+#sbGroup{border-left:3px solid #2E9E6B}
+#netGroup,#netRoomCtl{border-left:3px solid #B07A1F}
+
+/* 按钮：胶囊 + 弹簧按压（下压 0.22s / 回弹 0.38s）+ 指尖柔光，去 3D 底影 */
+.action-btn,.difficulty-btn,.mini-btn,.net-btn,.replay-bar button,.xq-empty-cta button,.xq-card button,.quick-row button{
+  border-radius:var(--mc-r-capsule);
+  transition:transform .22s var(--mc-spring-press),background .15s ease,color .15s ease,border-color .15s ease,box-shadow .22s var(--mc-spring-press);
+}
+.difficulty-btn,.mini-btn,.replay-bar button,.xq-card button{
+  background:var(--mc-container);color:var(--mc-label);border:1px solid var(--mc-hair);
+}
+.net-btn{background:var(--mc-secondary);color:var(--mc-label)}
+.action-btn.reset{background:var(--mc-secondary);color:var(--mc-label)}
+.action-btn:not(.reset),.net-btn.pri,.difficulty-btn.active,.mini-btn.active,.mobile-tabs button.active{
+  background:var(--mc-accent);color:var(--mc-accent-ink);border-color:transparent;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.16),0 6px 16px rgba(43,106,90,.20);
+}
+.net-btn.warn{background:var(--danger-bg,var(--mc-accent-soft));color:var(--mc-danger)}
+.mini-btn.active,.difficulty-btn.active{border-color:transparent}
+.mini-btn:hover,.net-btn:hover,.replay-bar button:hover{background:var(--mc-secondary)}
+.action-btn:active,.difficulty-btn:active,.mini-btn:active,.net-btn:active,.replay-bar button:active{
+  transform:scale(.97);
+  box-shadow:0 0 0 8px rgba(43,106,90,.08),inset 0 1px 0 rgba(255,255,255,.12);
+}
+.action-btn:disabled,.difficulty-btn:disabled,.mini-btn:disabled{opacity:.5;cursor:not-allowed}
+
+/* 状态行 / 思考框 */
+.status-box{
+  background:var(--mc-accent);color:#fff;border:1px solid transparent;
+  border-radius:var(--mc-r-capsule);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.16),0 6px 16px rgba(43,106,90,.20);
+}
+.think-box{
+  background:var(--mc-secondary);color:var(--mc-label);
+  border:1px solid var(--mc-hair);border-left:3px solid var(--mc-accent);
+  border-radius:var(--mc-r-control);box-shadow:none;
+}
+body[data-theme="dark"] .think-box{background:#141518}
+
+/* 身体卡片 / 筹码 / 列表：实色分组面 + hairline，去磨砂 */
+.stats{background:var(--mc-secondary);border:1px solid var(--mc-hair);border-radius:var(--mc-r-control);color:var(--mc-label)}
+.captured-box{background:var(--mc-container);border:1px solid var(--mc-hair);border-radius:var(--mc-r-control);color:var(--mc-label)}
+.captured-box b{color:var(--mc-label)}
+.xq-card,.net-row{
+  background:var(--mc-container);border:1px solid var(--mc-hair);border-radius:var(--mc-r-control);
+  -webkit-backdrop-filter:none;backdrop-filter:none;
+}
+.recent-list{color:var(--mc-label)}
+.recent-list div{border-bottom:1px solid var(--mc-hair)}
+.xq-meta-row .chip{background:var(--mc-container);border:1px solid var(--mc-hair);border-radius:var(--mc-r-capsule);color:var(--mc-label)}
+.net-chatlog{background:var(--mc-secondary);border:1px solid var(--mc-hair);border-radius:var(--mc-r-control);color:var(--mc-label)}
+.onboard-hint{background:var(--mc-secondary);border:1px dashed var(--mc-hair);border-radius:var(--mc-r-control)}
+.log-entry:hover{background:var(--mc-secondary)}
+.log-entry.cur{background:var(--mc-accent);color:#fff}
+.score-bar{background:var(--mc-secondary)}
+#scoreBlack{background:var(--mc-label)}
+
+/* 输入 / 选择：实色次级面 + hairline，去磨砂 */
+.fen-wrap input,.net-joinwrap input,.net-chatrow input,.net-actions input,.mini-select,.xq-filter,select.mini-select{
+  background:var(--mc-container);border:1px solid var(--mc-hair);border-radius:var(--mc-r-control);color:var(--mc-label);
+  -webkit-backdrop-filter:none;backdrop-filter:none;
+}
+
+/* 浮动镀铬：弹层 / 抽屉 / 弹窗 / 标签栏 / 底栏保留玻璃，圆角 26–28 */
+.net-panel,.drawer,.modal-card{
+  background:var(--mc-container);border:1px solid var(--mc-hair);
+  border-radius:var(--mc-r-section);box-shadow:var(--mc-shadow-pop);
+  -webkit-backdrop-filter:blur(22px) saturate(150%);backdrop-filter:blur(22px) saturate(150%);
+}
+.modal-card{border-radius:var(--mc-r-card)}
+.net-head,.drawer-head{border-bottom:1px solid var(--mc-hair);color:var(--mc-label)}
+.net-statusbar{background:var(--mc-secondary);color:var(--mc-secondary-label)}
+.net-roomcode,.net-code,.big-code{color:var(--mc-label)}
+.net-roomcode b{color:var(--mc-label)}
+.net-ask{background:var(--mc-accent-soft);border-color:color-mix(in srgb,var(--mc-accent) 25%,transparent);color:var(--mc-label)}
+.mobile-tabs button{background:var(--mc-container);border:1px solid var(--mc-hair);border-radius:var(--mc-r-control);color:var(--mc-label)}
+.xq-bottombar{
+  background:var(--mc-container);border-top:1px solid var(--mc-hair);
+  -webkit-backdrop-filter:blur(20px) saturate(150%);backdrop-filter:blur(20px) saturate(150%);
+}
+.xq-bottombar button{background:var(--mc-container);border:1px solid var(--mc-hair);color:var(--mc-label)}
+.ui-toast{background:rgba(20,30,28,.94);border-radius:var(--mc-r-capsule)}
+
+/* 暗色对齐：硬编码浅色残留收口 */
+body[data-theme="dark"] .net-head,body[data-theme="dark"] .drawer-head{color:var(--mc-label)}
+body[data-theme="dark"] .net-statusbar,body[data-theme="dark"] .net-meta,body[data-theme="dark"] .net-note{color:var(--mc-secondary-label)}
+body[data-theme="dark"] .control-group,body[data-theme="dark"] .captured-box,body[data-theme="dark"] .stats{
+  background:var(--mc-secondary);border-color:var(--mc-hair);color:var(--mc-label);
+}
+body[data-theme="dark"] .mini-btn{background:var(--mc-secondary);color:var(--mc-label);border-color:var(--mc-hair)}
+body[data-theme="dark"] .mini-btn.active{background:var(--mc-accent);color:#fff;border-color:transparent}
+/* 残余小控件收口 */
+.net-badge{background:var(--mc-secondary);color:var(--mc-secondary-label);border:1px solid var(--mc-hair)}
+.quick-row button{background:var(--mc-secondary);color:var(--mc-label);border-color:var(--mc-hair)}
+.xq-meter{background:var(--mc-secondary)}
+.net-ask .yes{background:var(--mc-accent);color:#fff}
+.net-ask .no{background:var(--mc-secondary);color:var(--mc-label)}
+.net-pref{background:var(--mc-container);border:1px solid var(--mc-hair);color:var(--mc-label)}
+/* 暗色：选择器 / 输入 / 筛选框收口到分组面 */
+body[data-theme="dark"] .mini-select,
+body[data-theme="dark"] select,
+body[data-theme="dark"] input,
+body[data-theme="dark"] .xq-filter{
+  background:var(--mc-container);color:var(--mc-label);border-color:var(--mc-hair);
+}
+/* 暗色：语义着色芯片压为次级面 + 彩色文字，避免浅色块漂浮 */
+body[data-theme="dark"] .tool-row .mini-btn.tint-board,
+body[data-theme="dark"] .tool-row .mini-btn.tint-cloud,
+body[data-theme="dark"] .tool-row .mini-btn.tint-net,
+body[data-theme="dark"] .tool-row .mini-btn.tint-play{
+  background:var(--mc-secondary);border-color:var(--mc-hair);
+}
+body[data-theme="dark"] .tint-board{color:#7FB6E8}
+body[data-theme="dark"] .tint-cloud{color:#7FD4AE}
+body[data-theme="dark"] .tint-net{color:#E8C88A}
+body[data-theme="dark"] .tint-play{color:#F09A90}
+/* 旧蓝主操作 / 激活态收口到 Mochi 绿 */
+.net-pref.active,.net-chatrow button,.net-chatrow button.voice{background:var(--mc-accent);color:#fff}
+.learning-badge{background:var(--mc-accent);color:#fff}
+.xq-card button{background:var(--mc-secondary)}
+/* 黑方棋子段保持深灰，不跟随浅色文字 */
+#scoreBlack{background:#2B3A4A}
 </style>
 </head>
 <body>
@@ -669,7 +847,7 @@ body[data-mirror="1"] #boardCanvas{transform:scaleX(-1)}
           <option value="fast">快动画</option>
           <option value="0">关闭动画</option>
         </select>
-        <select id="handicapSel" style="flex:1;min-width:110px;padding:7px;border:1px solid #cfe0f5;border-radius:10px;font-weight:700;color:#2c5f92;font-family:inherit;background:#fff">
+        <select id="handicapSel" style="flex:1;min-width:110px;padding:7px;border-radius:10px;font-weight:700;font-family:inherit">
           <option value="0">让子：无</option>
           <option value="1">让一马</option>
           <option value="2">让双马</option>
@@ -793,7 +971,7 @@ body[data-mirror="1"] #boardCanvas{transform:scaleX(-1)}
         <span class="learning-badge" id="netBadge">未联机</span>
       </div>
       <div class="difficulty-row">
-        <button class="difficulty-btn" id="netLobbyBtn" style="flex:1;background:#6aabf2;color:#fff;">🌐 联机大厅</button>
+        <button class="difficulty-btn" id="netLobbyBtn" style="flex:1;background:var(--mc-accent);color:#fff;">🌐 联机大厅</button>
       </div>
     </div>
 
